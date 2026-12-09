@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V1nVisuals — клиентский мод для Minecraft 1.21.11</title>
+<meta name="description" content="V1nVisuals — бесплатные визуалы и утилиты для Minecraft 1.21.11 (Fabric): мини-карта, северное сияние, HUD, зум, метки, скины и многое другое.">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07080d; --bg2:#0d0f17; --card:rgba(255,255,255,.035); --line:rgba(255,255,255,.08);
+  --text:#eef0f7; --dim:#9298ad; --faint:#5d6276;
+  --accent:#8a9bea; --accent2:#5bc8ff; --green:#62e3a0; --violet:#a45bff;
+  --radius:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;line-height:1.55;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+
+/* ---------- фон: живое северное сияние ---------- */
+.aurora{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+.aurora span{position:absolute;border-radius:50%;filter:blur(90px);opacity:.33;mix-blend-mode:screen;animation:drift 22s ease-in-out infinite alternate}
+.aurora span:nth-child(1){width:60vw;height:38vw;left:-10vw;top:-12vw;background:radial-gradient(closest-side,#3cf0a0,transparent)}
+.aurora span:nth-child(2){width:55vw;height:40vw;right:-12vw;top:-8vw;background:radial-gradient(closest-side,#7b5bff,transparent);animation-duration:28s}
+.aurora span:nth-child(3){width:50vw;height:30vw;left:25vw;top:10vw;background:radial-gradient(closest-side,#3aa8ff,transparent);animation-duration:34s;opacity:.22}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(4vw,3vw) scale(1.15)}100%{transform:translate(-3vw,5vw) scale(.95)}}
+.grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- шапка ---------- */
+header{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+header.scrolled{background:rgba(7,8,13,.72);backdrop-filter:blur(14px);border-color:var(--line)}
+.nav{max-width:1180px;margin:0 auto;padding:16px 24px;display:flex;align-items:center;gap:28px}
+.logo{font-family:Unbounded;font-weight:800;font-size:20px;letter-spacing:-.02em}
+.logo b{color:var(--accent);font-weight:800}
+.nav nav{display:flex;gap:22px;margin-left:auto;font-weight:600;font-size:15px;color:var(--dim)}
+.nav nav a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;gap:10px;font-weight:700;border-radius:14px;padding:14px 22px;transition:transform .2s,box-shadow .2s,background .2s;cursor:pointer;border:0;font-family:inherit;font-size:16px}
+.btn:hover{transform:translateY(-2px)}
+.btn-main{color:#0a0b10;background:linear-gradient(135deg,#a8b6ff,#7fe0ff);box-shadow:0 10px 40px -10px rgba(138,155,234,.8)}
+.btn-main:hover{box-shadow:0 16px 50px -8px rgba(138,155,234,.95)}
+.btn-ghost{color:var(--text);background:var(--card);border:1px solid var(--line)}
+.btn-ghost:hover{background:rgba(255,255,255,.07)}
+.btn-sm{padding:10px 16px;font-size:14px;border-radius:12px}
+.nav .btn{margin-left:8px}
+
+/* ---------- первый экран ---------- */
+.hero{max-width:1180px;margin:0 auto;padding:150px 24px 60px;display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:rgba(138,155,234,.1);border:1px solid rgba(138,155,234,.3);color:#c6cffb;font-size:13px;font-weight:600}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+h1{font-family:Unbounded;font-weight:800;font-size:clamp(40px,6vw,74px);line-height:1.02;letter-spacing:-.035em;margin:22px 0 20px}
+h1 .grad{background:linear-gradient(100deg,#9fb0ff 10%,#6ee7c4 50%,#b48bff 90%);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% auto;animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:200% center}}
+.lead{color:var(--dim);font-size:19px;max-width:520px}
+.cta{display:flex;gap:14px;margin-top:34px;flex-wrap:wrap}
+.meta{display:flex;gap:22px;margin-top:26px;color:var(--faint);font-size:14px;font-weight:600;flex-wrap:wrap}
+.meta span::before{content:"✓ ";color:var(--green)}
+.shot{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);box-shadow:0 40px 120px -30px rgba(90,110,255,.45),0 0 0 1px rgba(255,255,255,.03);transform:perspective(1400px) rotateY(-7deg) rotateX(2deg);transition:transform .6s}
+.shot:hover{transform:perspective(1400px) rotateY(0) rotateX(0)}
+.shot::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 60%,rgba(7,8,13,.5))}
+.float-card{position:absolute;background:rgba(13,15,23,.82);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px;box-shadow:0 20px 40px -20px #000;animation:bob 5s ease-in-out infinite}
+.float-card .k{font-family:Unbounded;font-size:12px;background:rgba(138,155,234,.18);color:#c6cffb;border-radius:8px;padding:4px 8px}
+@keyframes bob{50%{transform:translateY(-8px)}}
+
+/* ---------- секции ---------- */
+section{max-width:1180px;margin:0 auto;padding:90px 24px}
+.eyebrow{color:var(--accent);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase}
+h2{font-family:Unbounded;font-weight:700;font-size:clamp(30px,4vw,46px);letter-spacing:-.03em;line-height:1.1;margin:12px 0 14px}
+.sub{color:var(--dim);font-size:18px;max-width:620px}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.stat b{font-family:Unbounded;font-size:34px;display:block;background:linear-gradient(120deg,#fff,#a9b5f5);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{color:var(--dim);font-size:14px;font-weight:600}
+
+.tabs{display:flex;gap:8px;margin:34px 0 22px;flex-wrap:wrap}
+.tab{padding:10px 18px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--dim);font-weight:700;cursor:pointer;transition:.2s}
+.tab.on{background:rgba(138,155,234,.16);border-color:rgba(138,155,234,.45);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.feat{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:var(--radius);padding:24px;transition:transform .25s,border-color .25s,background .25s}
+.feat:hover{transform:translateY(-4px);border-color:rgba(138,155,234,.4)}
+.feat .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;margin-bottom:14px;background:rgba(138,155,234,.13);border:1px solid rgba(138,155,234,.25)}
+.feat h3{font-size:18px;margin-bottom:6px}
+.feat p{color:var(--dim);font-size:15px}
+.feat .tag{display:inline-block;margin-top:12px;font-size:12px;font-weight:700;color:var(--faint);letter-spacing:.06em;text-transform:uppercase}
+.feat.hide{display:none}
+
+.gallery{display:grid;grid-template-columns:1.4fr 1fr;grid-auto-rows:240px;gap:16px;margin-top:36px}
+.g{position:relative;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);cursor:zoom-in}
+.g img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.g:hover img{transform:scale(1.05)}
+.g figcaption{position:absolute;left:14px;bottom:12px;background:rgba(7,8,13,.75);backdrop-filter:blur(8px);border:1px solid var(--line);padding:7px 12px;border-radius:10px;font-weight:700;font-size:14px}
+.g.tall{grid-row:span 2}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.86);display:none;place-items:center;z-index:100;padding:30px;cursor:zoom-out}
+.lightbox.on{display:grid}
+.lightbox img{max-height:90vh;border-radius:14px;border:1px solid var(--line)}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:36px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;position:relative}
+.step::before{counter-increment:s;content:counter(s);font-family:Unbounded;font-weight:800;font-size:15px;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;margin-bottom:16px;color:#0a0b10;background:linear-gradient(135deg,#a8b6ff,#7fe0ff)}
+.step h3{font-size:17px;margin-bottom:6px}
+.step p{color:var(--dim);font-size:15px}
+.step a.link{color:var(--accent);font-weight:700}
+
+.keys{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.key{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:600;color:var(--dim);font-size:14px}
+.key kbd{font-family:Unbounded;font-size:13px;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-bottom-width:3px;border-radius:8px;padding:4px 9px;min-width:30px;text-align:center}
+
+.faq{margin-top:30px;display:grid;gap:12px}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 22px}
+summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none;display:flex;justify-content:space-between}
+summary::after{content:"+";color:var(--accent);font-size:22px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{color:var(--dim);margin-top:10px}
+
+.final{text-align:center;border-radius:28px;padding:70px 24px;margin:0 24px;max-width:1132px;margin-inline:auto;position:relative;overflow:hidden;border:1px solid rgba(138,155,234,.3);
+  background:radial-gradient(120% 140% at 50% 0%,rgba(110,231,196,.18),transparent 55%),radial-gradient(120% 120% at 50% 120%,rgba(164,91,255,.25),transparent 60%),#0c0e17}
+.final h2{margin-top:0}
+.final .cta{justify-content:center}
+footer{max-width:1180px;margin:0 auto;padding:50px 24px 60px;color:var(--faint);font-size:14px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+
+@media (max-width:960px){
+  .hero{grid-template-columns:1fr;padding-top:120px}
+  .shot{transform:none}
+  .grid,.steps{grid-template-columns:1fr 1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  .gallery{grid-template-columns:1fr;grid-auto-rows:220px}
+  .g.tall{grid-row:span 1}
+  .nav nav{display:none}
+}
+@media (max-width:600px){.grid,.steps{grid-template-columns:1fr}.float-card{display:none}}
+</style>
+</head>
+<body>
+<div class="aurora"><span></span><span></span><span></span></div>
+<div class="grain"></div>
+
+<header id="top">
+  <div class="nav">
+    <a class="logo" href="#">V1n<b>Visuals</b></a>
+    <nav>
+      <a href="#features">Функции</a>
+      <a href="#gallery">Скриншоты</a>
+      <a href="#install">Установка</a>
+      <a href="#faq">Вопросы</a>
+    </nav>
+    <a class="btn btn-main btn-sm" href="https://github.com/k8899320-eng/V1nVisuals/releases/latest/download/V1nVisuals-1.21.11.jar" download>Скачать</a>
+  </div>
+</header>
+
+<main>
+<div class="hero">
+  <div class="reveal">
+    <span class="pill"><i></i>Minecraft 1.21.11 · Fabric · бесплатно</span>
+    <h1>Визуалы, которые <span class="grad">делают ванилу красивой</span></h1>
+    <p class="lead">V1nVisuals — клиентский мод с мини-картой, северным сиянием, красивым HUD, зумом, метками, скинами и десятками удобных мелочей. Всё в одном меню на клавишу <b>Z</b>.</p>
+    <div class="cta">
+      <a class="btn btn-main" href="https://github.com/k8899320-eng/V1nVisuals/releases/latest/download/V1nVisuals-1.21.11.jar" download>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
+        Скачать V1nVisuals
+      </a>
+      <a class="btn btn-ghost" href="#features">Что внутри?</a>
+    </div>
+    <div class="meta"><span>Один файл .jar</span><span>Работает на пиратке</span><span>Без читов-рентгенов</span></div>
+  </div>
+  <div class="reveal" style="position:relative">
+    <div class="shot"><img src="img/hero.jpg" alt="V1nVisuals в игре: северное сияние, мини-карта и HUD"></div>
+    <div class="float-card" style="left:-26px;bottom:38px"><span class="k">Z</span>Меню всех функций</div>
+    <div class="float-card" style="right:-18px;top:30px;animation-delay:1.4s"><span class="k">M</span>Карта мира</div>
+  </div>
+</div>
+
+<section style="padding-top:20px">
+  <div class="stats reveal">
+    <div class="stat"><b>25+</b><span>функций в одном моде</span></div>
+    <div class="stat"><b>3</b><span>встроенных набора ресурсов</span></div>
+    <div class="stat"><b>0 ₽</b><span>скины, плащи и всё остальное</span></div>
+    <div class="stat"><b>1</b><span>файл — кинул в mods и играешь</span></div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="reveal">
+    <div class="eyebrow">Функции</div>
+    <h2>Всё, что нужно для игры</h2>
+    <p class="sub">Каждую функцию можно включить левой кнопкой мыши в меню и настроить правой. Ничего лишнего не навязывается.</p>
+  </div>
+  <div class="tabs reveal">
+    <div class="tab on" data-f="all">Все</div>
+    <div class="tab" data-f="vis">Визуал</div>
+    <div class="tab" data-f="hud">HUD</div>
+    <div class="tab" data-f="util">Утилиты</div>
+  </div>
+  <div class="grid">
+    <div class="feat reveal" data-c="vis"><div class="ic">🌌</div><h3>Небо: Аврора и Звёзды</h3><p>Переливающееся северное сияние или вечерний небосвод с сотнями мерцающих звёзд.</p><span class="tag">Визуал</span></div>
+    <div class="feat reveal" data-c="vis"><div class="ic">🌙</div><h3>Ночной взор</h3><p>Яркость до 1500%, как в Gamma Utils — пещеры и ночь видно как днём. Плавное включение.</p><span class="tag">Визуал</span></div>
+    <div class="feat reveal" data-c="vis"><div class="ic">💔</div><h3>Kill Effects</h3><p>На месте поверженного игрока появляется объёмное сердце и разлетается на осколки.</p><span class="tag">Визуал</span></div>
+    <div class="feat reveal" data-c="vis"><div class="ic">🧥</div><h3>Скины и плащи</h3><p>Бери скин с Minecraft Inside прямо из меню, выбирай плащ — их видят все игроки с V1nVisuals.</p><span class="tag">Визуал</span></div>
+    <div class="feat reveal" data-c="vis"><div class="ic">🗡️</div><h3>Руки</h3><p>Двигай, поворачивай и меняй размер предметов в руках мышью прямо в чате.</p><span class="tag">Визуал</span></div>
+    <div class="feat reveal" data-c="vis"><div class="ic">✨</div><h3>Красивые меню</h3><p>Своё главное меню и тёмные скруглённые кнопки во всех экранах игры.</p><span class="tag">Визуал</span></div>
+    <div class="feat reveal" data-c="hud"><div class="ic">🗺️</div><h3>Мини-карта</h3><p>Написана с нуля: вращение, зум, биом, координаты, головы игроков и подписи мобов.</p><span class="tag">HUD</span></div>
+    <div class="feat reveal" data-c="hud"><div class="ic">📍</div><h3>Метки и карта мира</h3><p>B — поставить метку, M — карта на весь экран. Метки видно прямо в мире с расстоянием.</p><span class="tag">HUD</span></div>
+    <div class="feat reveal" data-c="hud"><div class="ic">🔍</div><h3>«Что это»</h3><p>Блок под прицелом: каким инструментом ломать, созрел ли урожай. Здоровье мобов.</p><span class="tag">HUD</span></div>
+    <div class="feat reveal" data-c="hud"><div class="ic">🛡️</div><h3>Броня и эффекты</h3><p>Прочность брони цветом и звуком перед поломкой. Эффекты с таймерами — полупрозрачно и красиво.</p><span class="tag">HUD</span></div>
+    <div class="feat reveal" data-c="hud"><div class="ic">🔥</div><h3>Комбо</h3><p>Счётчик ударов подряд с анимацией. Все элементы HUD двигаются и масштабируются в чате.</p><span class="tag">HUD</span></div>
+    <div class="feat reveal" data-c="hud"><div class="ic">🎒</div><h3>Инвентарь на экране</h3><p>Всё содержимое рюкзака видно, не открывая инвентарь.</p><span class="tag">HUD</span></div>
+    <div class="feat reveal" data-c="util"><div class="ic">🔭</div><h3>Зум</h3><p>Зажми C — плавное приближение, колёсико регулирует силу. Мышь замедляется для точности.</p><span class="tag">Утилиты</span></div>
+    <div class="feat reveal" data-c="util"><div class="ic">💧</div><h3>Авто-водичка</h3><p>Падаешь с высоты — ведро воды само ставится под тебя и потом забирается обратно.</p><span class="tag">Утилиты</span></div>
+    <div class="feat reveal" data-c="util"><div class="ic">🪓</div><h3>Пробитие щита</h3><p>С мечом в руке ПКМ по врагу — мгновенный удар топором, который ломает щит.</p><span class="tag">Утилиты</span></div>
+    <div class="feat reveal" data-c="util"><div class="ic">⚡</div><h3>Авто-спринт и перемещение</h3><p>Бег без Ctrl. Shift + провести мышью — перекидывает все стаки разом.</p><span class="tag">Утилиты</span></div>
+    <div class="feat reveal" data-c="util"><div class="ic">💾</div><h3>Бэкап мира</h3><p>Копия мира одной кнопкой или автоматически по таймеру.</p><span class="tag">Утилиты</span></div>
+    <div class="feat reveal" data-c="util"><div class="ic">☠️</div><h3>Смерть и наковальня</h3><p>Место и причина смерти с меткой. Сколько раз вещь можно ещё починить.</p><span class="tag">Утилиты</span></div>
+  </div>
+</section>
+
+<section id="gallery">
+  <div class="reveal">
+    <div class="eyebrow">Скриншоты</div>
+    <h2>Как это выглядит</h2>
+    <p class="sub">Настоящие кадры из игры с V1nVisuals.</p>
+  </div>
+  <div class="gallery">
+    <figure class="g tall reveal"><img src="img/menu.jpg" alt="Меню V1nVisuals" loading="lazy"><figcaption>Меню на Z</figcaption></figure>
+    <figure class="g reveal"><img src="img/hud.jpg" alt="Эффекты на экране" loading="lazy"><figcaption>Эффекты с таймерами</figcaption></figure>
+    <figure class="g reveal"><img src="img/settings.jpg" alt="Настройки функции" loading="lazy"><figcaption>Настройки любой функции</figcaption></figure>
+    <figure class="g reveal"><img src="img/minimap.jpg" alt="Мини-карта и сияние" loading="lazy"><figcaption>Мини-карта и Аврора</figcaption></figure>
+    <figure class="g reveal"><img src="img/inventory.jpg" alt="Инвентарь" loading="lazy"><figcaption>Встроенный Vanilla+</figcaption></figure>
+    <figure class="g reveal" style="grid-column:1/-1"><img src="img/armor.jpg" alt="HUD брони" loading="lazy" style="object-position:center"><figcaption>Броня и предметы в руках</figcaption></figure>
+  </div>
+</section>
+
+<section id="install">
+  <div class="reveal">
+    <div class="eyebrow">Установка</div>
+    <h2>Играешь через 2 минуты</h2>
+    <p class="sub">Подходит любой лаунчер с Fabric: TLauncher, Prism, официальный и другие.</p>
+  </div>
+  <div class="steps">
+    <div class="step reveal"><h3>Поставь Fabric</h3><p>Создай профиль Fabric для версии <b>1.21.11</b> в своём лаунчере.</p></div>
+    <div class="step reveal"><h3>Скачай Fabric API</h3><p>Без него мод не запустится. <a class="link" href="https://modrinth.com/mod/fabric-api/versions?g=1.21.11" target="_blank" rel="noopener">Скачать на Modrinth →</a></p></div>
+    <div class="step reveal"><h3>Скачай V1nVisuals</h3><p>Кнопка ниже — сразу начнётся загрузка файла <b>.jar</b>.</p></div>
+    <div class="step reveal"><h3>Кинь в mods</h3><p>Положи оба файла в папку <b>mods</b> профиля, запускай игру и жми <b>Z</b>.</p></div>
+  </div>
+  <div class="keys reveal">
+    <div class="key"><kbd>Z</kbd>Меню функций</div>
+    <div class="key"><kbd>C</kbd>Зум</div>
+    <div class="key"><kbd>B</kbd>Поставить метку</div>
+    <div class="key"><kbd>M</kbd>Карта мира</div>
+    <div class="key"><kbd>T</kbd>Двигать HUD в чате</div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="reveal">
+    <div class="eyebrow">Вопросы</div>
+    <h2>Частые вопросы</h2>
+  </div>
+  <div class="faq">
+    <details class="reveal"><summary>Это бесплатно?</summary><p>Да, полностью. Скины, плащи и все функции — бесплатно и без подписок.</p></details>
+    <details class="reveal"><summary>Работает на пиратке?</summary><p>Да. Скины и плащи V1nVisuals хранятся на нашем сервере, поэтому их видят все игроки с модом — даже без лицензии.</p></details>
+    <details class="reveal"><summary>Это чит? Меня забанят?</summary><p>В моде нет рентгена, аимбота и подобного. Но авто-водичку, пробитие щита и мини-карту с радаром некоторые серверы запрещают — читай правила сервера и выключай такие функции в меню.</p></details>
+    <details class="reveal"><summary>Не запускается, что делать?</summary><p>Проверь три вещи: версия игры <b>1.21.11</b>, профиль <b>Fabric</b>, в папке mods лежит <b>Fabric API</b>.</p></details>
+    <details class="reveal"><summary>Нужна ли мощная видеокарта?</summary><p>Нет. Карта обновляется по кусочкам, небо — пара сотен полупрозрачных плоскостей. Для ещё большего FPS поставь рядом Sodium — мод с ним совместим.</p></details>
+  </div>
+</section>
+
+<section>
+  <div class="final reveal">
+    <div class="eyebrow">V1nVisuals</div>
+    <h2>Сделай свой Minecraft красивее</h2>
+    <p class="sub" style="margin:0 auto">Один файл. Бесплатно. Для Minecraft 1.21.11.</p>
+    <div class="cta">
+      <a class="btn btn-main" href="https://github.com/k8899320-eng/V1nVisuals/releases/latest/download/V1nVisuals-1.21.11.jar" download>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
+        Скачать бесплатно
+      </a>
+      <a class="btn btn-ghost" href="https://modrinth.com/mod/fabric-api/versions?g=1.21.11" target="_blank" rel="noopener">Fabric API</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span>© V1nVisuals · by V1n41k</span>
+  <span>Не является официальным продуктом Minecraft. Не связано с Mojang или Microsoft.</span>
+</footer>
+
+<div class="lightbox" id="lb"><img alt=""></div>
+
+<script>
+// шапка темнеет при прокрутке
+const hdr=document.getElementById('top');
+addEventListener('scroll',()=>hdr.classList.toggle('scrolled',scrollY>20),{passive:true});
+
+// плавное появление блоков
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach((el,i)=>{el.style.transitionDelay=(i%3)*80+'ms';io.observe(el)});
+
+// фильтр функций по категориям
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');
+  const f=t.dataset.f;
+  document.querySelectorAll('.feat').forEach(c=>c.classList.toggle('hide',f!=='all'&&c.dataset.c!==f));
+}));
+
+// просмотр скриншотов
+const lb=document.getElementById('lb');
+document.querySelectorAll('.g img').forEach(img=>img.addEventListener('click',()=>{lb.querySelector('img').src=img.src;lb.classList.add('on')}));
+lb.addEventListener('click',()=>lb.classList.remove('on'));
+</script>
+</body>
+</html>

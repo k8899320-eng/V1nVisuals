@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "v1ntools",
+	"version": "${version}",
+	"name": "V1nVisuals",
+	"description": "Клиентские визуалы и утилиты. Меню на Z.",
+	"authors": [
+		"V1n41k"
+	],
+	"license": "MIT",
+	"icon": "assets/v1ntools/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"com.v1n41k.v1ntools.V1nToolsClient"
+		]
+	},
+	"mixins": [
+		"v1ntools.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.17.0",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

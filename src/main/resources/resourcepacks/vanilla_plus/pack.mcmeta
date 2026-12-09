@@ -1,0 +1,9 @@
+{
+  "pack": {
+    "description": ["",{"text":"Vanilla","bold":true,"color":"#FA00E4"},{"text":"+","bold":true,"color":"#00A7FF"},{"text":" V2","bold":true,"color":"#FFD300"},{"text":" | ","color":"gray"},{"text":"2D Crystal","color":"#FF003D"},{"text":"\n"},{"text":"Produced by","color":"#A565FF"},{"text":" Marlowww","color":"#FE88FF"}],
+    "pack_format": 15,
+    "min_format": [15, 0],
+    "max_format": [1000, 0],
+    "supported_formats": [15, 1000]
+  }
+}
