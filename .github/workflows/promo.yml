@@ -1,0 +1,26 @@
+name: Promo video release
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/promo.mp4', 'site/promo_tiktok.mp4', '.github/workflows/promo.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload videos
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp site/promo_tiktok.mp4 V1nVisuals_TikTok.mp4
+          cp site/promo.mp4 V1nVisuals_Video.mp4
+          gh release delete promo --yes --cleanup-tag || true
+          gh release create promo V1nVisuals_TikTok.mp4 V1nVisuals_Video.mp4 \
+            --title "Промо-ролик V1nVisuals" --notes "Рекламный ролик: вертикальный для TikTok и горизонтальный." \
+            --target "${{ github.sha }}" --latest=false
