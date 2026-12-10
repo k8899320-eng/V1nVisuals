@@ -13,6 +13,15 @@ public interface HandledScreenAccessor {
 	@Accessor("focusedSlot")
 	Slot v1ntools$getFocusedSlot();
 
+	@Accessor("x")
+	int v1ntools$getX();
+
+	@Accessor("y")
+	int v1ntools$getY();
+
+	@Accessor("backgroundWidth")
+	int v1ntools$getBackgroundWidth();
+
 	@Invoker("onMouseClick")
 	void v1ntools$onMouseClick(Slot slot, int slotId, int button, SlotActionType actionType);
 }

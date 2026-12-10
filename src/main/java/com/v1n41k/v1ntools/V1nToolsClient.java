@@ -93,6 +93,7 @@ public class V1nToolsClient implements ClientModInitializer {
 		Modules.ANVIL.register();
 		Modules.KILL_FX.register();
 		Modules.TRAJ.register();
+		Modules.QUICK_CHEST.register();
 		HudEditor.register(List.of(Modules.EFFECTS, Modules.COMBO, Modules.HELD, Modules.INVENTORY, Modules.ARMOR_HUD, Modules.LOOK));
 		registerPacks();
 

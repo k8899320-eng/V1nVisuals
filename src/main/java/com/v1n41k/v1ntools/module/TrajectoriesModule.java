@@ -237,8 +237,14 @@ public class TrajectoriesModule extends Module {
 		for (int i = 1; i < pts.size(); i++) {
 			travelled += pts.get(i).distanceTo(pts.get(i - 1));
 			Vec3d cur = shifted(pts.get(i), origin, handOffset, travelled);
-			int a = Math.min(220, 60 + (int) (travelled * 30)); // у руки линия прозрачнее
-			ribbon(vc, m, cam, prev, cur, w, r, g, bl, a);
+			// совсем рядом с камерой линию не рисуем: там она раздувается на пол-экрана
+			double near = Math.min(prev.distanceTo(cam), cur.distanceTo(cam));
+			if (near > 1.2) {
+				int a = Math.min(220, 40 + (int) ((near - 1.2) * 60)); // у руки линия прозрачнее
+				// вдали линию делаем толще, чтобы её было видно так же хорошо, как вблизи
+				float ww = w * (float) Math.max(1.0, Math.min(6.0, near / 3.0));
+				ribbon(vc, m, cam, prev, cur, ww, r, g, bl, a);
+			}
 			prev = cur;
 		}
 		// отметка, куда попадёт

@@ -46,6 +46,7 @@ public class Config {
 	public SocialSettings social = new SocialSettings();
 	public CreeperSaveSettings creeperSave = new CreeperSaveSettings();
 	public CinemaSettings cinema = new CinemaSettings();
+	public QuickChestSettings quickChest = new QuickChestSettings();
 
 	public static class DeathSettings {
 		public boolean enabled = true;
@@ -220,6 +221,11 @@ public class Config {
 		public String audioDevice = "";    // пусто — найти самому
 	}
 
+	public static class QuickChestSettings {
+		public boolean enabled = true;
+		public boolean includeHotbar = true;
+	}
+
 	public static class CinemaSettings {
 		public boolean enabled = false;
 		public boolean smoothCamera = true;
@@ -282,6 +288,7 @@ public class Config {
 						if (c.social == null) c.social = new SocialSettings();
 						if (c.creeperSave == null) c.creeperSave = new CreeperSaveSettings();
 						if (c.cinema == null) c.cinema = new CinemaSettings();
+						if (c.quickChest == null) c.quickChest = new QuickChestSettings();
 						if (c.version < 5) {
 							// HUD-элементы стали меньше по умолчанию
 							c.hud.invScale = 0.75f;
