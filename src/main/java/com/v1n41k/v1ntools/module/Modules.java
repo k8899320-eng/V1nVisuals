@@ -34,11 +34,12 @@ public final class Modules {
 	public static final TrajectoriesModule TRAJ = new TrajectoriesModule();
 	public static final RecordModule RECORD = new RecordModule();
 	public static final SocialModule SOCIAL = new SocialModule();
+	public static final CreeperSaveModule CREEPER_SAVE = new CreeperSaveModule();
 
 	public static final List<Module> ALL = List.of(
 			GAMMA, SKY, TRAJ, VIEW_MODEL, KILL_FX, SKIN, TITLE_MENU,
 			MINIMAP, WAYPOINTS, LOOK, ARMOR_HUD, EFFECTS, COMBO, HELD, INVENTORY,
-			RECORD, SOCIAL, ZOOM, SPRINT, WATER_MLG, SHIELD_BREAKER, SCROLLER, ANVIL, DEATH, BACKUP, PERF);
+			RECORD, SOCIAL, ZOOM, SPRINT, WATER_MLG, CREEPER_SAVE, SHIELD_BREAKER, SCROLLER, ANVIL, DEATH, BACKUP, PERF);
 
 	private Modules() {}
 

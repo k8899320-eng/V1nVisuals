@@ -1,0 +1,187 @@
+package com.v1n41k.v1ntools.module;
+
+import com.v1n41k.v1ntools.Config;
+import com.v1n41k.v1ntools.social.SocialService;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.mob.CreeperEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.List;
+
+/**
+ * Creeper Save: нажал Y — разворачиваешься к ближайшему криперу, щит сам берётся в левую руку
+ * (из хотбара или инвентаря) и держится поднятым, пока крипер не взорвётся или не отойдёт.
+ * Срабатывает только по нажатию Y.
+ */
+public class CreeperSaveModule extends Module {
+	public static KeyBinding KEY;
+	private static final int OFFHAND_BUTTON = 40;
+
+	private final List<Setting> settings;
+	private CreeperEntity target;
+	private int activeTicks, calmTicks, afterTicks;
+	private boolean active;
+
+	public CreeperSaveModule() {
+		super("Creeper Save", "Y — щит против крипера", Category.UTIL);
+		settings = List.of(
+				new Setting.Slider("Искать крипера в радиусе", 4, 16, 1, () -> c().range, v -> c().range = v, v -> v + " бл."),
+				new Setting.Toggle("Поворачиваться к криперу", () -> c().turn, v -> c().turn = v),
+				new Setting.Toggle("Брать щит из инвентаря", () -> c().fromInventory, v -> c().fromInventory = v)
+		);
+	}
+
+	private static Config.CreeperSaveSettings c() { return Config.INSTANCE.creeperSave; }
+
+	@Override public boolean isEnabled() { return c().enabled; }
+	@Override protected void setEnabledRaw(boolean on) { c().enabled = on; if (!on) stop(MinecraftClient.getInstance()); }
+	@Override public List<Setting> settings() { return settings; }
+
+	@Override
+	public List<String> infoLines() {
+		return List.of("Y — повернуться к криперу и закрыться щитом.", "Щит держится, пока крипер не взорвётся.",
+				"Если кто-то звонит и крипера нет — Y примет звонок.");
+	}
+
+	public boolean isBusy() { return active; }
+
+	/** В начале тика: нажатие Y, поворот и удержание щита. */
+	public void onStartTick(MinecraftClient mc) {
+		ClientPlayerEntity p = mc.player;
+		if (p == null || mc.interactionManager == null || mc.world == null) {
+			active = false;
+			target = null;
+			return;
+		}
+		while (KEY != null && KEY.wasPressed()) {
+			if (active) { stop(mc); continue; }      // повторное нажатие — отмена
+			if (isEnabled() && start(mc, p)) continue;
+			if (SocialService.ringingForMe()) SocialService.acceptCall();
+			else if (isEnabled()) say(mc, "Рядом нет крипера");
+		}
+		if (active) tickActive(mc, p);
+	}
+
+	private boolean start(MinecraftClient mc, ClientPlayerEntity p) {
+		CreeperEntity best = null;
+		double bestScore = Double.MAX_VALUE;
+		double r = c().range;
+		for (Entity e : mc.world.getEntities()) {
+			if (!(e instanceof CreeperEntity cr) || !cr.isAlive()) continue;
+			double d = cr.distanceTo(p);
+			if (d > r) continue;
+			boolean fusing = cr.isIgnited() || cr.getFuseSpeed() > 0 || cr.getLerpedFuseTime(1f) > 0;
+			double score = d - (fusing ? 100 : 0); // шипящий крипер — в первую очередь
+			if (score < bestScore) { bestScore = score; best = cr; }
+		}
+		if (best == null) return false;
+
+		if (!p.getOffHandStack().isOf(Items.SHIELD) && !takeShield(mc, p)) {
+			say(mc, "Нет щита!");
+			return true;
+		}
+		target = best;
+		active = true;
+		activeTicks = calmTicks = afterTicks = 0;
+		return true;
+	}
+
+	/** Перекладываем щит в левую руку (то же, что навести на него в инвентаре и нажать F). */
+	private boolean takeShield(MinecraftClient mc, ClientPlayerEntity p) {
+		var inv = p.getInventory();
+		int last = c().fromInventory ? 36 : 9;
+		for (int i = 0; i < last; i++) {
+			ItemStack s = inv.getStack(i);
+			if (!s.isOf(Items.SHIELD)) continue;
+			int screenSlot = i < 9 ? 36 + i : i;
+			mc.interactionManager.clickSlot(p.playerScreenHandler.syncId, screenSlot, OFFHAND_BUTTON, SlotActionType.SWAP, p);
+			return true;
+		}
+		return false;
+	}
+
+	private void tickActive(MinecraftClient mc, ClientPlayerEntity p) {
+		activeTicks++;
+		CreeperEntity cr = target;
+
+		// крипер взорвался / исчез — держим щит ещё чуть-чуть, потом опускаем
+		if (cr == null || cr.isRemoved() || !cr.isAlive()) {
+			if (++afterTicks > 4) stop(mc);
+			else holdShield(mc, p);
+			return;
+		}
+		boolean fusing = cr.isIgnited() || cr.getFuseSpeed() > 0 || cr.getLerpedFuseTime(1f) > 0;
+		calmTicks = fusing ? 0 : calmTicks + 1;
+		if (calmTicks > 40 || activeTicks > 200 || cr.distanceTo(p) > c().range + 8) {
+			stop(mc);
+			return;
+		}
+
+		if (c().turn) aimAt(p, cr);
+		holdShield(mc, p);
+	}
+
+	private void aimAt(ClientPlayerEntity p, CreeperEntity cr) {
+		Vec3d eye = p.getEyePos();
+		Vec3d to = cr.getBoundingBox().getCenter();
+		double dx = to.x - eye.x, dy = to.y - eye.y, dz = to.z - eye.z;
+		double h = Math.sqrt(dx * dx + dz * dz);
+		float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90f;
+		float pitch = (float) -Math.toDegrees(Math.atan2(dy, h));
+		// плавно, но быстро: за 2–3 тика
+		float cy = p.getYaw();
+		float ny = cy + MathHelper.wrapDegrees(yaw - cy) * 0.6f;
+		float np = p.getPitch() + (pitch - p.getPitch()) * 0.6f;
+		p.setYaw(ny);
+		p.setPitch(MathHelper.clamp(np, -90f, 90f));
+		p.setHeadYaw(ny);
+	}
+
+	private void holdShield(MinecraftClient mc, ClientPlayerEntity p) {
+		if (!p.getOffHandStack().isOf(Items.SHIELD)) return;
+		if (!(p.isUsingItem() && p.getActiveHand() == Hand.OFF_HAND)) {
+			if (p.isUsingItem()) mc.interactionManager.stopUsingItem(p); // например, ел — прерываем
+			mc.interactionManager.interactItem(p, Hand.OFF_HAND);
+		}
+		// пока ПКМ «зажата», игра не опускает щит
+		mc.options.useKey.setPressed(true);
+	}
+
+	private void stop(MinecraftClient mc) {
+		if (!active) return;
+		active = false;
+		target = null;
+		ClientPlayerEntity p = mc.player;
+		boolean physical = physicallyPressed(mc, mc.options.useKey);
+		mc.options.useKey.setPressed(physical);
+		if (p != null && mc.interactionManager != null && !physical && p.isUsingItem() && p.getActiveHand() == Hand.OFF_HAND) {
+			mc.interactionManager.stopUsingItem(p);
+		}
+	}
+
+	/** Зажата ли на самом деле кнопка (мыши или клавиатуры), назначенная на действие. */
+	private static boolean physicallyPressed(MinecraftClient mc, KeyBinding kb) {
+		InputUtil.Key key = KeyBindingHelper.getBoundKeyOf(kb);
+		long h = mc.getWindow().getHandle();
+		if (key.getCategory() == InputUtil.Type.MOUSE) return GLFW.glfwGetMouseButton(h, key.getCode()) == GLFW.GLFW_PRESS;
+		if (key.getCategory() == InputUtil.Type.KEYSYM) return InputUtil.isKeyPressed(mc.getWindow(), key.getCode());
+		return false;
+	}
+
+	private static void say(MinecraftClient mc, String text) {
+		mc.inGameHud.setOverlayMessage(Text.literal(text).formatted(Formatting.YELLOW), false);
+	}
+}

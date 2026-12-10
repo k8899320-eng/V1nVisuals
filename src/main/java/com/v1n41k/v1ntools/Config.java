@@ -44,6 +44,7 @@ public class Config {
 	public TrajSettings traj = new TrajSettings();
 	public RecordSettings rec = new RecordSettings();
 	public SocialSettings social = new SocialSettings();
+	public CreeperSaveSettings creeperSave = new CreeperSaveSettings();
 
 	public static class DeathSettings {
 		public boolean enabled = true;
@@ -218,6 +219,13 @@ public class Config {
 		public String audioDevice = "";    // пусто — найти самому
 	}
 
+	public static class CreeperSaveSettings {
+		public boolean enabled = true;
+		public int range = 8;
+		public boolean turn = true;
+		public boolean fromInventory = true;
+	}
+
 	public static class SocialSettings {
 		public boolean enabled = true;
 		public boolean notify = true;
@@ -258,6 +266,7 @@ public class Config {
 						if (c.traj == null) c.traj = new TrajSettings();
 						if (c.rec == null) c.rec = new RecordSettings();
 						if (c.social == null) c.social = new SocialSettings();
+						if (c.creeperSave == null) c.creeperSave = new CreeperSaveSettings();
 						if (c.version < 5) {
 							// HUD-элементы стали меньше по умолчанию
 							c.hud.invScale = 0.75f;

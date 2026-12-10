@@ -13,7 +13,7 @@ import java.util.List;
 
 /** Друзья, чат и звонки между игроками V1nVisuals (без VPN). */
 public class SocialModule extends Module {
-	public static KeyBinding ACCEPT_KEY, DECLINE_KEY;
+	public static KeyBinding DECLINE_KEY;
 	private final List<Setting> settings;
 
 	public SocialModule() {
@@ -46,9 +46,6 @@ public class SocialModule extends Module {
 	@Override
 	public void tick(MinecraftClient mc) {
 		SocialService.tick(mc);
-		while (ACCEPT_KEY != null && ACCEPT_KEY.wasPressed()) {
-			if (SocialService.ringingForMe()) SocialService.acceptCall();
-		}
 		while (DECLINE_KEY != null && DECLINE_KEY.wasPressed()) {
 			if (SocialService.ringingForMe()) SocialService.hangup();
 		}

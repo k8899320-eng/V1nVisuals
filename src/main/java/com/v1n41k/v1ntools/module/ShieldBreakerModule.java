@@ -71,7 +71,7 @@ public class ShieldBreakerModule extends Module {
 			return;
 		}
 
-		if (!isEnabled() || mc.currentScreen != null || Modules.WATER_MLG.isBusy()) return;
+		if (!isEnabled() || mc.currentScreen != null || Modules.WATER_MLG.isBusy() || Modules.CREEPER_SAVE.isBusy()) return;
 		if (!isSword(p.getMainHandStack())) return;
 		HitResult hit = mc.crosshairTarget;
 		if (!(hit instanceof EntityHitResult eh) || hit.getType() != HitResult.Type.ENTITY) return;
