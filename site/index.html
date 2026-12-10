@@ -127,6 +127,14 @@ footer{max-width:1180px;margin:0 auto;padding:50px 24px 60px;color:var(--faint);
 .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
 .reveal.in{opacity:1;transform:none}
 
+
+.changelog{margin-top:30px;display:grid;gap:14px}
+.ver{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px}
+.ver h3{font-family:Unbounded;font-size:18px;display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ver h3 .badge{font-family:Manrope;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(98,227,160,.15);color:#62e3a0;border:1px solid rgba(98,227,160,.35)}
+.ver ul{margin-left:18px;color:var(--dim);font-size:15px;display:grid;gap:4px}
+.ver ul b{color:var(--text);font-weight:700}
+
 @media (max-width:960px){
   .hero{grid-template-columns:1fr;padding-top:120px}
   .shot{transform:none}
@@ -150,6 +158,7 @@ footer{max-width:1180px;margin:0 auto;padding:50px 24px 60px;color:var(--faint);
       <a href="#features">Функции</a>
       <a href="#video">Видео</a>
       <a href="#gallery">Скриншоты</a>
+      <a href="#updates">Обновления</a>
       <a href="#install">Установка</a>
       <a href="#faq">Вопросы</a>
     </nav>
@@ -285,6 +294,54 @@ footer{max-width:1180px;margin:0 auto;padding:50px 24px 60px;color:var(--faint);
     <div class="key"><kbd>N</kbd>Отклонить звонок</div>
     <div class="key"><kbd>J</kbd>Быстрый чат</div>
     <div class="key"><kbd>X</kbd>Рация в звонке</div>
+  </div>
+</section>
+
+<section id="updates">
+  <div class="reveal">
+    <div class="eyebrow">Обновления</div>
+    <h2>История версий</h2>
+    <p class="sub">Что появлялось в V1nVisuals от версии к версии.</p>
+  </div>
+  <div class="changelog">
+    <div class="ver reveal"><h3>1.6 <span class="badge">сейчас</span></h3><ul>
+      <li><b>Мессенджер для друзей:</b> «печатает…», прочитано ✔✔, ответы на сообщения, реакции, быстрый чат на J</li>
+      <li><b>В чате:</b> предметы карточкой, скриншоты, приглашение в мир одной кнопкой, «Где ты?»</li>
+      <li><b>Звонки до 4 друзей</b>, рация по кнопке, видно, кто говорит</li>
+      <li>Аватарки из скинов, статус, «Не беспокоить», общие метки с друзьями</li>
+      <li>Скины больше не пропадают после перезахода</li>
+    </ul></div>
+    <div class="ver reveal"><h3>1.5</h3><ul>
+      <li><b>Время и погода</b> на экране и предупреждение о ночи</li>
+      <li><b>Цифры урона</b> и искры при крите, плавные анимации меню</li>
+      <li>Уведомление «мало прочности», скриншот без интерфейса на F12</li>
+      <li>Водяной знак V1nVisuals в записях, друзья на мини-карте, отправка меток другу</li>
+    </ul></div>
+    <div class="ver reveal"><h3>1.4</h3><ul>
+      <li><b>Elytra Swap:</b> одна кнопка — элитра надета, взлёт и фейерверки в левой руке</li>
+      <li>Клавиши можно назначать прямо в меню мода — любую кнопку клавиатуры или мыши</li>
+      <li>Creeper Save: щит заблокирован поднятым до самого взрыва</li>
+    </ul></div>
+    <div class="ver reveal"><h3>1.3</h3><ul>
+      <li><b>Быстрые сундуки:</b> «Забрать всё» и «Сложить всё» рядом с сундуком, бочкой, шалкером</li>
+      <li>Исправлены траектории, на сайте появилось видео</li>
+    </ul></div>
+    <div class="ver reveal"><h3>1.2</h3><ul>
+      <li><b>Кино-режим (F6):</b> плавная камера, полосы как в кино, затемнение и зерно плёнки</li>
+    </ul></div>
+    <div class="ver reveal"><h3>1.1</h3><ul>
+      <li><b>Creeper Save:</b> на Y — разворот к криперу и щит</li>
+    </ul></div>
+    <div class="ver reveal"><h3>1.0</h3><ul>
+      <li><b>Траектории</b> лука, перлов, трезубца и чужих выстрелов</li>
+      <li><b>Запись экрана</b> на F8 и повтор последних 30 секунд на F9, вкладка «Записи»</li>
+      <li><b>Друзья, чат и звонки</b> без VPN</li>
+    </ul></div>
+    <div class="ver reveal"><h3>0.9 — первая версия на сайте</h3><ul>
+      <li>Меню на Z, своё главное меню, мини-карта и карта мира, метки</li>
+      <li>Небо: Аврора и Звёзды, ночной взор, зум, HUD брони, эффектов и инвентаря</li>
+      <li>Скины и плащи, Kill Effects, авто-водичка, пробитие щита, быстрое перемещение предметов</li>
+    </ul></div>
   </div>
 </section>
 
