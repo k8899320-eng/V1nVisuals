@@ -61,6 +61,10 @@ public class V1nToolsClient implements ClientModInitializer {
 				"key.v1ntools.replay", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F9, category));
 		CreeperSaveModule.KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 				"key.v1ntools.creeper_save", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Y, category));
+		SocialModule.QUICK_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+				"key.v1ntools.quick_chat", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_J, category));
+		SocialModule.PTT_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+				"key.v1ntools.ptt", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, category));
 		SocialModule.DECLINE_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 				"key.v1ntools.call_decline", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, category));
 		com.v1n41k.v1ntools.record.CleanShot.KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -92,6 +96,8 @@ public class V1nToolsClient implements ClientModInitializer {
 		});
 
 		DeathTracker.register();
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register(
+				(handler, sender, client) -> com.v1n41k.v1ntools.skin.SkinService.onJoin());
 		Modules.TITLE_MENU.register();
 		Modules.SCROLLER.register();
 		Modules.SKY.register();
@@ -127,6 +133,8 @@ public class V1nToolsClient implements ClientModInitializer {
 				});
 		HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS,
 				Identifier.of(MOD_ID, "damage_numbers"), (ctx, tick) -> Modules.DAMAGE.render(ctx, tick));
+		HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS,
+				Identifier.of(MOD_ID, "voice_talkers"), (ctx, tick) -> Modules.SOCIAL.renderTalkers(ctx, tick));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.CHAT,
 				Identifier.of(MOD_ID, "record_social"), (ctx, tick) -> {
 					if (hud()) return;

@@ -62,7 +62,8 @@ public class WaypointsScreen extends Screen {
 		});
 
 		List<Waypoint> list = WaypointStore.all(client);
-		int top = 62, bottom = height - 40;
+		int sharedN = Math.min(3, com.v1n41k.v1ntools.social.SocialService.sharedHere(client).size());
+		int top = 62, bottom = height - 40 - (sharedN > 0 ? sharedN * 14 + 16 : 0);
 		int visibleRows = Math.max(1, (bottom - top) / ROW);
 		scroll = MathHelper.clamp(scroll, 0, Math.max(0, list.size() - visibleRows));
 		if (list.isEmpty()) ctx.drawText(textRenderer, "Меток пока нет. В игре нажми B, чтобы поставить.", x, top + 4, 0xFF8C8C9A, false);
@@ -75,11 +76,13 @@ public class WaypointsScreen extends Screen {
 			Render2D.rect(ctx, x + 6, y + 6, 7, 7, 3, w.color);
 			String dist = p != null && w.dim.equals(WaypointStore.dim(client))
 					? "  " + Math.round(Math.sqrt(p.squaredDistanceTo(w.x + 0.5, w.y, w.z + 0.5))) + " м" : "  (другое измерение)";
-			String text = textRenderer.trimToWidth(w.name + "  " + w.x + " " + w.y + " " + w.z + dist, W - 172);
+			String text = textRenderer.trimToWidth(w.name + "  " + w.x + " " + w.y + " " + w.z + dist, W - 194);
 			ctx.drawText(textRenderer, text, x + 18, y + 6, w.visible ? 0xFFF1F1F4 : 0xFF6C6C78, false);
 			final Waypoint fw = w;
+			button(ctx, "⇄", x + W - 172, y + 1, 20, ROW - 5, () ->
+					client.setScreen(new com.v1n41k.v1ntools.social.FriendPickScreen(this, fw, true)));
 			button(ctx, "→", x + W - 150, y + 1, 20, ROW - 5, () ->
-					client.setScreen(new com.v1n41k.v1ntools.social.FriendPickScreen(this, fw)));
+					client.setScreen(new com.v1n41k.v1ntools.social.FriendPickScreen(this, fw, false)));
 			button(ctx, "✎", x + W - 128, y + 1, 20, ROW - 5, () -> { renaming = fw; nameField.setText(fw.name); });
 			button(ctx, "Цвет", x + W - 104, y + 1, 34, ROW - 5, () -> {
 				int idx = 0;
@@ -89,6 +92,20 @@ public class WaypointsScreen extends Screen {
 			});
 			button(ctx, w.visible ? "Скрыть" : "Показ.", x + W - 66, y + 1, 40, ROW - 5, () -> { fw.visible = !fw.visible; WaypointStore.save(); });
 			button(ctx, "✕", x + W - 22, y + 1, 20, ROW - 5, () -> WaypointStore.remove(client, fw));
+		}
+		// общие метки с друзьями в этом мире
+		var shared = com.v1n41k.v1ntools.social.SocialService.sharedHere(client);
+		if (!shared.isEmpty()) {
+			int sy = height - 36 - Math.min(3, shared.size()) * 14 - 12;
+			ctx.drawText(textRenderer, "Общие с друзьями (⇄):", x, sy, 0xFFB48BFF, false);
+			sy += 11;
+			for (int i = 0; i < Math.min(3, shared.size()); i++) {
+				var sw = shared.get(i);
+				ctx.drawText(textRenderer, textRenderer.trimToWidth(sw.name() + "  " + sw.x() + " " + sw.y() + " " + sw.z() + "  с " + sw.with(), W - 30),
+						x + 4, sy + 2, 0xFFD4D4DC, false);
+				button(ctx, "✕", x + W - 22, sy, 20, 12, () -> com.v1n41k.v1ntools.social.SocialService.removeShared(sw));
+				sy += 14;
+			}
 		}
 		button(ctx, "Назад", x, height - 32, W, 18, this::close);
 	}

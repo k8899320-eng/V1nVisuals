@@ -61,6 +61,10 @@ public class WaypointsModule extends Module {
 		if (!isEnabled() || mc.world == null) return out;
 		String dim = WaypointStore.dim(mc);
 		for (Waypoint w : WaypointStore.all(mc)) if (w.visible && dim.equals(w.dim)) out.add(w);
+		// общие метки с друзьями — сиреневые «⇄ название»
+		for (var sw : com.v1n41k.v1ntools.social.SocialService.sharedHere(mc)) {
+			out.add(new Waypoint("⇄ " + sw.name(), sw.x(), sw.y(), sw.z(), dim, 0xFFB48BFF));
+		}
 		// друзья V1nVisuals в этом же мире — зелёные метки «★ ник»
 		if (Config.INSTANCE.friendsMap.enabled) {
 			for (var f : com.v1n41k.v1ntools.social.SocialService.friendPositions()) {

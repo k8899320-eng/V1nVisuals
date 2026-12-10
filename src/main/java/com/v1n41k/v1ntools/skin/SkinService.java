@@ -78,6 +78,15 @@ public final class SkinService {
 		String name = entry.getProfile().name();
 		if (name == null) return original;
 		Profile p = cache.get(name.toLowerCase(Locale.ROOT));
+		// свой скин: пока сервер не ответил (или нет сети) — берём сохранённый на компьютере
+		if (name.equalsIgnoreCase(username()) && (p == null || p.skinAsset() == null)) {
+			Identifier local = localSkinAsset();
+			if (local != null) {
+				String cape = CAPE_IDS[Math.floorMod(Config.INSTANCE.skin.cape, CAPE_IDS.length)];
+				p = new Profile(p != null ? p.skinPath() : null, Config.INSTANCE.skin.slim,
+						p != null && p.cape() != null && !p.cape().isEmpty() ? p.cape() : cape, 0, local);
+			}
+		}
 		if (p == null) return original;
 
 		Optional body = p.skinAsset() != null ? Optional.of(new AssetInfo.TextureAssetInfo(p.skinAsset())) : Optional.empty();
@@ -100,7 +109,8 @@ public final class SkinService {
 			if (n == null) continue;
 			String key = n.toLowerCase(Locale.ROOT);
 			Profile p = cache.get(key);
-			if ((p == null || now - p.fetchedAt() > 120_000) && loading.putIfAbsent(key, true) == null) ask.add(key);
+			long ttl = p != null && p.skinPath() == null && p.cape().isEmpty() ? 30_000 : 120_000;
+			if ((p == null || now - p.fetchedAt() > ttl) && loading.putIfAbsent(key, true) == null) ask.add(key);
 			if (ask.size() >= 40) break;
 		}
 		if (!ask.isEmpty()) fetchProfiles(mc, ask);
@@ -128,12 +138,16 @@ public final class SkinService {
 		HTTP.sendAsync(req(url).GET().build(), HttpResponse.BodyHandlers.ofString())
 				.thenAccept(resp -> {
 					long now = System.currentTimeMillis();
+					if (resp.statusCode() != 200) {
+						// сервер не ответил — спросим снова через пару секунд, «пусто» не запоминаем
+						for (String n : names) loading.remove(n);
+						return;
+					}
 					// у кого записи нет — запоминаем «пусто», чтобы не спрашивать каждую секунду
 					for (String n : names) {
 						cache.putIfAbsent(n, new Profile(null, false, "", now, null));
 						loading.remove(n);
 					}
-					if (resp.statusCode() != 200) return;
 					JsonArray arr = JsonParser.parseString(resp.body()).getAsJsonArray();
 					for (var el : arr) {
 						JsonObject o = el.getAsJsonObject();
@@ -185,6 +199,70 @@ public final class SkinService {
 		} catch (Exception e) {
 			V1nToolsClient.LOGGER.warn("Не удалось загрузить скин {}", name, e);
 		}
+	}
+
+	private static Identifier localAsset;
+	private static long localAssetMtime = -1;
+
+	/** Свой последний скин с компьютера (config/v1nvisuals/my_skin.png) как текстура. */
+	private static Identifier localSkinAsset() {
+		try {
+			Path f = localSkin();
+			if (!Files.exists(f)) return null;
+			long mt = Files.getLastModifiedTime(f).toMillis();
+			if (localAsset != null && mt == localAssetMtime) return localAsset;
+			NativeImage img = NativeImage.read(Files.newInputStream(f));
+			if (img.getWidth() != 64 || img.getHeight() != 64) { img.close(); return null; }
+			Identifier asset = Identifier.of("v1ntools", "skins/local_self");
+			Identifier texturePath = Identifier.of("v1ntools", "textures/skins/local_self.png");
+			var tm = MinecraftClient.getInstance().getTextureManager();
+			NativeImage copy = new NativeImage(64, 64, false);
+			copy.copyFrom(img);
+			tm.registerTexture(texturePath, new NativeImageBackedTexture(() -> "v1nvisuals local skin", img));
+			tm.registerTexture(asset, new NativeImageBackedTexture(() -> "v1nvisuals local skin", copy));
+			localAsset = asset;
+			localAssetMtime = mt;
+			return asset;
+		} catch (Exception e) {
+			return null;
+		}
+	}
+
+	/** При заходе в мир — сразу переспросить всех, у кого был «пустой» ответ. */
+	public static void onJoin() {
+		cache.entrySet().removeIf(e -> e.getValue().skinAsset() == null);
+		loading.clear();
+		tickCounter = 39;
+	}
+
+	// ======================================================================== скины для аватарок (друзья)
+
+	private static final Map<String, Identifier> pathTextures = new ConcurrentHashMap<>();
+	private static final Map<String, Boolean> pathLoading = new ConcurrentHashMap<>();
+
+	/** Текстура скина по пути на сервере (скачивается в фоне). null — ещё нет. */
+	public static Identifier skinTextureByPath(String path) {
+		if (path == null || path.isEmpty()) return null;
+		Identifier id = pathTextures.get(path);
+		if (id != null || pathLoading.putIfAbsent(path, true) != null) return id;
+		String url = BASE_URL + "/storage/v1/object/public/" + BUCKET + "/" + path;
+		HTTP.sendAsync(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(20)).GET().build(),
+						HttpResponse.BodyHandlers.ofByteArray())
+				.thenAccept(resp -> {
+					if (resp.statusCode() != 200) return;
+					byte[] data = resp.body();
+					MinecraftClient.getInstance().execute(() -> {
+						try {
+							NativeImage img = NativeImage.read(new ByteArrayInputStream(data));
+							String key = path.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
+							Identifier tid = Identifier.of("v1ntools", "textures/avatars/" + key + ".png");
+							MinecraftClient.getInstance().getTextureManager().registerTexture(tid, new NativeImageBackedTexture(() -> "v1n avatar " + key, img));
+							pathTextures.put(path, tid);
+						} catch (Exception ignored) {
+						}
+					});
+				});
+		return null;
 	}
 
 	// ======================================================================== свой скин сохраняется на компьютере

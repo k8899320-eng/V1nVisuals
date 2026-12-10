@@ -41,7 +41,10 @@ public final class CallSession {
 	private CompletableFuture<?> sendChain = CompletableFuture.completedFuture(null);
 	private final AtomicInteger pendingSends = new AtomicInteger();
 	private final AtomicInteger ref = new AtomicInteger(1);
-	private final ArrayBlockingQueue<short[]> incoming = new ArrayBlockingQueue<>(30);
+	/** Голос каждого собеседника — своя очередь (для групповых звонков), потом смешиваем. */
+	private final java.util.Map<String, ArrayBlockingQueue<short[]>> incoming = new java.util.concurrent.ConcurrentHashMap<>();
+	private final java.util.Map<String, Long> talking = new java.util.concurrent.ConcurrentHashMap<>();
+	private final java.util.Map<String, Long> heard = new java.util.concurrent.ConcurrentHashMap<>();
 	private final StringBuilder textBuf = new StringBuilder();
 
 	private volatile String micError;
@@ -66,7 +69,32 @@ public final class CallSession {
 	public String micError() { return micError; }
 	public boolean connected() { return joined; }
 	public float micLevel() { return muted ? 0 : micLevel; }
-	public boolean peerTalking() { return System.currentTimeMillis() - lastPeerPacket < 300 && peerLevel > 0.02f; }
+	public boolean peerTalking() { return !talkingPeers().isEmpty(); }
+
+	/** Кто говорит прямо сейчас. */
+	public java.util.List<String> talkingPeers() {
+		long now = System.currentTimeMillis();
+		java.util.List<String> l = new java.util.ArrayList<>();
+		talking.forEach((k, v) -> { if (now - v < 350) l.add(k); });
+		return l;
+	}
+
+	/** Кого слышно в канале за последние 30 секунд. */
+	public java.util.List<String> heardPeers() {
+		long now = System.currentTimeMillis();
+		java.util.List<String> l = new java.util.ArrayList<>();
+		heard.forEach((k, v) -> { if (now - v < 30_000) l.add(k); });
+		return l;
+	}
+
+	/** Говорю ли я сейчас (для индикатора). */
+	public boolean selfTalking() { return !muted && micLevel > 0.03f && pttAllows(); }
+
+	private static boolean pttAllows() {
+		if (!com.v1n41k.v1ntools.Config.INSTANCE.social.pushToTalk) return true;
+		var k = com.v1n41k.v1ntools.module.SocialModule.PTT_KEY;
+		return k != null && k.isPressed();
+	}
 	public boolean peerHungUp() { return peerHungUp; }
 	public long durationMs() { return System.currentTimeMillis() - started; }
 
@@ -175,12 +203,19 @@ public final class CallSession {
 			String ev = p.has("event") ? p.get("event").getAsString() : "";
 			JsonObject data = p.has("payload") ? p.getAsJsonObject("payload") : new JsonObject();
 			if (data.has("f") && me.equals(data.get("f").getAsString())) return; // своё
+			String from = data.has("f") ? data.get("f").getAsString() : "?";
 			if ("a".equals(ev) && data.has("d")) {
 				short[] pcm = Adpcm.decode(Base64.getDecoder().decode(data.get("d").getAsString()));
-				lastPeerPacket = System.currentTimeMillis();
+				long now = System.currentTimeMillis();
+				lastPeerPacket = now;
 				peerLevel = level(pcm, pcm.length);
-				if (!incoming.offer(pcm)) { incoming.poll(); incoming.offer(pcm); }
+				heard.put(from, now);
+				if (peerLevel > 0.02f) talking.put(from, now);
+				ArrayBlockingQueue<short[]> q = incoming.computeIfAbsent(from, k -> new ArrayBlockingQueue<>(30));
+				if (!q.offer(pcm)) { q.poll(); q.offer(pcm); }
 			} else if ("e".equals(ev)) {
+				heard.remove(from);
+				incoming.remove(from);
 				peerHungUp = true;
 			}
 		} catch (Exception ignored) {
@@ -242,7 +277,7 @@ public final class CallSession {
 				pcm[i] = (short) Math.max(-32768, Math.min(32767, Math.round(s * gain)));
 			}
 			micLevel = level(pcm, PACKET_SAMPLES);
-			if (muted || !joined) continue;
+			if (muted || !joined || !pttAllows()) continue;
 			JsonObject d = new JsonObject();
 			d.addProperty("d", Base64.getEncoder().encodeToString(enc.encode(pcm, PACKET_SAMPLES)));
 			broadcast("a", d);
@@ -258,25 +293,34 @@ public final class CallSession {
 			V1nToolsClient.LOGGER.warn("V1nVisuals: динамики", e);
 			return;
 		}
-		boolean buffering = true;
+		java.util.Map<String, Boolean> buffering = new java.util.HashMap<>();
+		byte[] out = new byte[PACKET_SAMPLES * 2];
+		int[] mix = new int[PACKET_SAMPLES];
 		while (running) {
 			try {
-				if (buffering) {
-					// небольшой запас, чтобы голос не «рвался»
-					if (incoming.size() < 2) { Thread.sleep(20); continue; }
-					buffering = false;
+				boolean any = false;
+				java.util.Arrays.fill(mix, 0);
+				for (var e : incoming.entrySet()) {
+					ArrayBlockingQueue<short[]> q = e.getValue();
+					boolean buf = buffering.getOrDefault(e.getKey(), true);
+					if (buf) {
+						if (q.size() < 2) continue; // небольшой запас, чтобы голос не «рвался»
+						buffering.put(e.getKey(), false);
+					}
+					while (q.size() > 6) q.poll(); // догоняем, если накопилась задержка
+					short[] pcm = q.poll();
+					if (pcm == null) { buffering.put(e.getKey(), true); continue; }
+					any = true;
+					for (int i = 0; i < Math.min(pcm.length, PACKET_SAMPLES); i++) mix[i] += pcm[i];
 				}
-				while (incoming.size() > 6) incoming.poll(); // догоняем, если накопилась задержка
-				short[] pcm = incoming.poll(250, TimeUnit.MILLISECONDS);
-				if (pcm == null) { buffering = true; continue; }
+				if (!any) { Thread.sleep(15); continue; }
 				float gain = Config.INSTANCE.social.callVolume / 100f;
-				byte[] out = new byte[pcm.length * 2];
-				for (int i = 0; i < pcm.length; i++) {
-					int s = Math.max(-32768, Math.min(32767, Math.round(pcm[i] * gain)));
+				for (int i = 0; i < PACKET_SAMPLES; i++) {
+					int s = Math.max(-32768, Math.min(32767, Math.round(mix[i] * gain)));
 					out[2 * i] = (byte) s;
 					out[2 * i + 1] = (byte) (s >> 8);
 				}
-				speaker.write(out, 0, out.length);
+				speaker.write(out, 0, out.length); // блокирует, пока звук не уйдёт — так держится темп
 			} catch (InterruptedException e) {
 				return;
 			} catch (Exception e) {

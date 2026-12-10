@@ -300,6 +300,7 @@ public class Config {
 		public boolean notify = true;
 		public boolean sounds = true;
 		public int callVolume = 100;
+		public boolean pushToTalk = false;
 		public int micVolume = 100;
 	}
 

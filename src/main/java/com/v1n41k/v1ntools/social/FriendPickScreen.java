@@ -16,6 +16,8 @@ public class FriendPickScreen extends Screen {
 	private static final int W = 240, ROW = 20;
 	private final Screen parent;
 	private final Waypoint waypoint;
+	/** true — сделать общей меткой (видна вам обоим всегда), false — просто отправить. */
+	private final boolean share;
 	private String status;
 	private int mouseX, mouseY;
 
@@ -23,9 +25,14 @@ public class FriendPickScreen extends Screen {
 	private final List<Btn> buttons = new ArrayList<>();
 
 	public FriendPickScreen(Screen parent, Waypoint waypoint) {
+		this(parent, waypoint, false);
+	}
+
+	public FriendPickScreen(Screen parent, Waypoint waypoint, boolean share) {
 		super(Text.literal("Отправить метку"));
 		this.parent = parent;
 		this.waypoint = waypoint;
+		this.share = share;
 	}
 
 	private int left() { return (width - W) / 2; }
@@ -37,7 +44,7 @@ public class FriendPickScreen extends Screen {
 		mouseY = my;
 		buttons.clear();
 		int x = left(), y = 20;
-		ctx.drawText(textRenderer, "Отправить метку «" + textRenderer.trimToWidth(waypoint.name, 120) + "»", x, y, 0xFFF1F1F4, false);
+		ctx.drawText(textRenderer, (share ? "Общая метка «" : "Отправить метку «") + textRenderer.trimToWidth(waypoint.name, 120) + "»", x, y, 0xFFF1F1F4, false);
 		ctx.drawText(textRenderer, waypoint.x + " " + waypoint.y + " " + waypoint.z + " — кому?", x, y + 12, 0xFF8C8C9A, false);
 		y += 30;
 		List<SocialService.Friend> fr = SocialService.friends();
@@ -49,10 +56,16 @@ public class FriendPickScreen extends Screen {
 			Render2D.rect(ctx, x, y, W, ROW - 2, 5, hover ? 0xFF262838 : 0xFF1A1A21);
 			Render2D.rect(ctx, x + 6, y + 6, 5, 5, 2, f.online() ? 0xFF62E3A0 : 0xFF4A4A55);
 			ctx.drawText(textRenderer, name, x + 16, y + 5, 0xFFF1F1F4, false);
-			ctx.drawText(textRenderer, "отправить →", x + W - 70, y + 5, 0xFF8A9BEA, false);
+			String act = share ? "сделать общей →" : "отправить →";
+			ctx.drawText(textRenderer, act, x + W - 6 - textRenderer.getWidth(act), y + 5, 0xFF8A9BEA, false);
 			buttons.add(new Btn(x, y, W, ROW - 2, () -> {
-				status = "Отправлено " + name;
-				SocialService.sendWaypoint(name, waypoint, e -> status = e);
+				if (share) {
+					status = "Теперь метка общая с " + name;
+					SocialService.shareWaypoint(name, waypoint, e -> status = e);
+				} else {
+					status = "Отправлено " + name;
+					SocialService.sendWaypoint(name, waypoint, e -> status = e);
+				}
 			}));
 			y += ROW;
 		}
