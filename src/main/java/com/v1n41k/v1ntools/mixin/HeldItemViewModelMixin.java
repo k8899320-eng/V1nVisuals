@@ -17,10 +17,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class HeldItemViewModelMixin {
 	private static final String TARGET = "renderFirstPersonItem(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/util/Hand;FLnet/minecraft/item/ItemStack;FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;I)V";
 
-	@Inject(method = TARGET, at = @At("HEAD"), require = 0)
+	@Inject(method = TARGET, at = @At("HEAD"), cancellable = true, require = 0)
 	private void v1ntools$pushViewModel(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand,
 										float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices,
 										OrderedRenderCommandQueue queue, int light, CallbackInfo ci) {
+		if (Modules.CINEMA.hideHand()) {
+			ci.cancel(); // кино-режим: рук не видно (push не делаем — RETURN тоже не вызовется)
+			return;
+		}
 		matrices.push();
 		Modules.VIEW_MODEL.apply(matrices, player, hand);
 	}

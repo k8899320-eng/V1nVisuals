@@ -128,27 +128,49 @@ public final class Recorder {
 			return;
 		}
 		if (!isRecording()) {
-			recordFrom = running ? Math.max(segmentStartNumber, currentSegment()) : segmentStartNumber;
-			recordStartMs = System.currentTimeMillis();
+			startRecording();
 			notify("Запись началась (F8 — остановить)", false);
 		} else {
-			long from = recordFrom;
-			recordFrom = -1;
-			pinnedFrom = from;
-			boolean stopAfter = !Config.INSTANCE.rec.enabled;
-			notify("Сохраняю запись…", false);
-			Thread t = new Thread(() -> {
-				try {
-					if (stopAfter) stopEncoder();
-					Path out = save(from, 0);
-					notify(out != null ? "Запись сохранена: " + out.getFileName() : "Не получилось сохранить запись", true);
-				} finally {
-					pinnedFrom = Long.MAX_VALUE;
-				}
-			}, "V1nVisuals save");
-			t.setDaemon(true);
-			t.start();
+			stopRecording(null, null);
 		}
+	}
+
+	/** Начать запись (как F8). */
+	public static void startRecording() {
+		if (!FFmpeg.available() || isRecording()) return;
+		recordFrom = running ? Math.max(segmentStartNumber, currentSegment()) : segmentStartNumber;
+		recordStartMs = System.currentTimeMillis();
+	}
+
+	/**
+	 * Закончить запись и сохранить. name — своё имя файла (без .mp4) или null.
+	 * onDone вызывается в фоне с готовым файлом (или null).
+	 */
+	public static void stopRecording(String name, java.util.function.Consumer<Path> onDone) {
+		if (!isRecording()) {
+			if (onDone != null) onDone.accept(null);
+			return;
+		}
+		long from = recordFrom;
+		recordFrom = -1;
+		pinnedFrom = Math.min(pinnedFrom, from);
+		boolean stopAfter = !Config.INSTANCE.rec.enabled;
+		if (name == null) notify("Сохраняю запись…", false);
+		Thread t = new Thread(() -> {
+			Path out = null;
+			try {
+				if (stopAfter) stopEncoder();
+				else Thread.sleep(SEGMENT_SECONDS * 1000L + 300); // дописываем последний кусок
+				out = save(from, 0, name);
+				if (name == null) notify(out != null ? "Запись сохранена: " + out.getFileName() : "Не получилось сохранить запись", true);
+			} catch (InterruptedException ignored) {
+			} finally {
+				pinnedFrom = Long.MAX_VALUE;
+				if (onDone != null) onDone.accept(out);
+			}
+		}, "V1nVisuals save");
+		t.setDaemon(true);
+		t.start();
 	}
 
 	public static void saveReplay() {
@@ -167,7 +189,7 @@ public final class Recorder {
 		notify("Сохраняю последние " + seconds + " сек…", false);
 		Thread t = new Thread(() -> {
 			try {
-				Path out = save(from, seconds);
+				Path out = save(from, seconds, null);
 				notify(out != null ? "Повтор сохранён: " + out.getFileName() : "Не получилось сохранить повтор", true);
 			} finally {
 				pinnedFrom = Long.MAX_VALUE;
@@ -390,7 +412,7 @@ public final class Recorder {
 	 * Склеить куски начиная с номера from в одно видео. Если lastSeconds > 0 — оставить только конец.
 	 * Возвращает путь к готовому файлу или null.
 	 */
-	private static Path save(long from, int lastSeconds) {
+	private static Path save(long from, int lastSeconds, String name) {
 		try {
 			List<Path> parts = new ArrayList<>();
 			for (Path p : segments()) if (segNumber(p) >= from && Files.size(p) > 0) parts.add(p);
@@ -398,7 +420,8 @@ public final class Recorder {
 
 			Path outDir = recordingsDir();
 			Files.createDirectories(outDir);
-			String base = (lastSeconds > 0 ? "Повтор_" : "Запись_") + LocalDateTime.now().format(NAME);
+			String base = name != null ? name + "_" + LocalDateTime.now().format(NAME)
+					: (lastSeconds > 0 ? "Повтор_" : "Запись_") + LocalDateTime.now().format(NAME);
 			Path out = outDir.resolve(base + ".mp4");
 
 			Path list = bufferDir().resolve("list-" + System.nanoTime() + ".txt");

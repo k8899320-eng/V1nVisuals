@@ -7,5 +7,6 @@
 	"key.v1ntools.record": "Запись экрана (начать/закончить)",
 	"key.v1ntools.replay": "Сохранить повтор",
 	"key.v1ntools.call_decline": "Отклонить звонок",
-	"key.v1ntools.creeper_save": "Creeper Save / принять звонок"
+	"key.v1ntools.creeper_save": "Creeper Save / принять звонок",
+	"key.v1ntools.cinema": "Кино-режим"
 }

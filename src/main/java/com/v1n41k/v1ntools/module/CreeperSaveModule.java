@@ -58,6 +58,11 @@ public class CreeperSaveModule extends Module {
 
 	public boolean isBusy() { return active; }
 
+	/** Для демо-режима: как будто нажали Y. */
+	public void trigger(MinecraftClient mc) {
+		if (mc.player != null && !active) start(mc, mc.player);
+	}
+
 	/** В начале тика: нажатие Y, поворот и удержание щита. */
 	public void onStartTick(MinecraftClient mc) {
 		ClientPlayerEntity p = mc.player;
@@ -141,6 +146,12 @@ public class CreeperSaveModule extends Module {
 		double h = Math.sqrt(dx * dx + dz * dz);
 		float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90f;
 		float pitch = (float) -Math.toDegrees(Math.atan2(dy, h));
+		if (com.v1n41k.v1ntools.cinema.CinemaCamera.active()) {
+			// кино-режим: поворачиваем через плавную камеру
+			float cy0 = com.v1n41k.v1ntools.cinema.CinemaCamera.targetYaw();
+			com.v1n41k.v1ntools.cinema.CinemaCamera.setTarget(cy0 + MathHelper.wrapDegrees(yaw - cy0), pitch);
+			return;
+		}
 		// плавно, но быстро: за 2–3 тика
 		float cy = p.getYaw();
 		float ny = cy + MathHelper.wrapDegrees(yaw - cy) * 0.6f;

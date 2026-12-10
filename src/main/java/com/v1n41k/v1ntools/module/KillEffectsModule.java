@@ -108,7 +108,7 @@ public class KillEffectsModule extends Module {
 		WorldRenderEvents.BEFORE_TRANSLUCENT.register(this::render);
 	}
 
-	private void preview() {
+	public void preview() {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		if (mc.player == null) return;
 		mc.setScreen(null);

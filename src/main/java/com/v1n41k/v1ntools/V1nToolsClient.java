@@ -5,6 +5,7 @@ import com.v1n41k.v1ntools.hud.DeathHud;
 import com.v1n41k.v1ntools.hud.HudEditor;
 import java.util.List;
 import com.v1n41k.v1ntools.module.Modules;
+import com.v1n41k.v1ntools.module.CinemaModule;
 import com.v1n41k.v1ntools.module.CreeperSaveModule;
 import com.v1n41k.v1ntools.module.RecordModule;
 import com.v1n41k.v1ntools.module.SocialModule;
@@ -61,6 +62,8 @@ public class V1nToolsClient implements ClientModInitializer {
 				"key.v1ntools.creeper_save", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Y, category));
 		SocialModule.DECLINE_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 				"key.v1ntools.call_decline", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, category));
+		CinemaModule.KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+				"key.v1ntools.cinema", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F6, category));
 		FFmpeg.detectAsync();
 
 		ClientTickEvents.START_CLIENT_TICK.register(Modules.SHIELD_BREAKER::onStartTick);
@@ -94,15 +97,16 @@ public class V1nToolsClient implements ClientModInitializer {
 		registerPacks();
 
 		HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS,
-				Identifier.of(MOD_ID, "waypoints"), Modules.WAYPOINTS::render);
+				Identifier.of(MOD_ID, "waypoints"), (ctx, tick) -> { if (!hud()) Modules.WAYPOINTS.render(ctx, tick); });
 		HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS,
-				Identifier.of(MOD_ID, "minimap"), Modules.MINIMAP::render);
+				Identifier.of(MOD_ID, "minimap"), (ctx, tick) -> { if (!hud()) Modules.MINIMAP.render(ctx, tick); });
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR,
-				Identifier.of(MOD_ID, "armor_hud"), Modules.ARMOR_HUD::render);
+				Identifier.of(MOD_ID, "armor_hud"), (ctx, tick) -> { if (!hud()) Modules.ARMOR_HUD.render(ctx, tick); });
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
-				Identifier.of(MOD_ID, "death_panel"), DeathHud::render);
+				Identifier.of(MOD_ID, "death_panel"), (ctx, tick) -> { if (!hud()) DeathHud.render(ctx, tick); });
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
 				Identifier.of(MOD_ID, "widgets"), (ctx, tick) -> {
+					if (hud()) return;
 					boolean edit = HudEditor.isEditing();
 					Modules.EFFECTS.renderHud(ctx, edit);
 					Modules.HELD.renderHud(ctx, edit);
@@ -112,6 +116,7 @@ public class V1nToolsClient implements ClientModInitializer {
 				});
 		HudElementRegistry.attachElementAfter(VanillaHudElements.CHAT,
 				Identifier.of(MOD_ID, "record_social"), (ctx, tick) -> {
+					if (hud()) return;
 					Modules.RECORD.renderHud(ctx);
 					Modules.SOCIAL.renderHud(ctx);
 				});
@@ -119,6 +124,30 @@ public class V1nToolsClient implements ClientModInitializer {
 		HudElementRegistry.replaceElement(VanillaHudElements.STATUS_EFFECTS, original -> (ctx, tick) -> {
 			if (!Modules.EFFECTS.hideVanilla()) original.render(ctx, tick);
 		});
+
+		// Кино-режим: картинка (полосы, затемнение, зерно) — самым первым слоем, под всем интерфейсом
+		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS,
+				Identifier.of(MOD_ID, "cinema"), (ctx, tick) -> Modules.CINEMA.renderOverlay(ctx));
+		// и прячем весь обычный интерфейс игры
+		for (Identifier id : List.of(VanillaHudElements.CROSSHAIR, VanillaHudElements.SPECTATOR_MENU, VanillaHudElements.HOTBAR,
+				VanillaHudElements.ARMOR_BAR, VanillaHudElements.HEALTH_BAR, VanillaHudElements.FOOD_BAR, VanillaHudElements.AIR_BAR,
+				VanillaHudElements.MOUNT_HEALTH, VanillaHudElements.INFO_BAR, VanillaHudElements.EXPERIENCE_LEVEL,
+				VanillaHudElements.HELD_ITEM_TOOLTIP, VanillaHudElements.SPECTATOR_TOOLTIP, VanillaHudElements.STATUS_EFFECTS,
+				VanillaHudElements.BOSS_BAR, VanillaHudElements.SCOREBOARD, VanillaHudElements.OVERLAY_MESSAGE,
+				VanillaHudElements.TITLE_AND_SUBTITLE, VanillaHudElements.PLAYER_LIST, VanillaHudElements.SUBTITLES)) {
+			HudElementRegistry.replaceElement(id, original -> (ctx, tick) -> {
+				if (!hud()) original.render(ctx, tick);
+			});
+		}
+		HudElementRegistry.replaceElement(VanillaHudElements.CHAT, original -> (ctx, tick) -> {
+			// чат прячем, только пока он не открыт
+			if (!hud() || net.minecraft.client.MinecraftClient.getInstance().currentScreen != null) original.render(ctx, tick);
+		});
+	}
+
+	/** true — интерфейс сейчас спрятан кино-режимом. */
+	private static boolean hud() {
+		return Modules.CINEMA.hidesHud();
 	}
 
 	/** Встроенные наборы ресурсов: включены по умолчанию, их можно выключить в «Наборах ресурсов». */

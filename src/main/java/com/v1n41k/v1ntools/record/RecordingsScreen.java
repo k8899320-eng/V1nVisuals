@@ -107,10 +107,11 @@ public class RecordingsScreen extends Screen {
 			Path f = files.get(i);
 			int ry = top + (i - scroll) * ROW;
 			Render2D.rect(ctx, x, ry, W, ROW - 3, 5, 0xFF1A1A21);
-			String name = f.getFileName().toString().replace(".mp4", "").replace('_', ' ');
+			String file = f.getFileName().toString().replace(".mp4", "");
+			String name = file.replaceFirst("_\\d{4}-\\d{2}-\\d{2}_.*$", "").replace('_', ' ');
 			boolean replay = name.startsWith("Повтор");
 			Render2D.rect(ctx, x + 6, ry + 8, 6, 6, 3, replay ? 0xFFFFD36B : ACCENT);
-			ctx.drawText(textRenderer, textRenderer.trimToWidth(replay ? "Повтор" : "Запись", 60), x + 18, ry + 4, TEXT, false);
+			ctx.drawText(textRenderer, textRenderer.trimToWidth(name, W - 210), x + 18, ry + 4, TEXT, false);
 			String meta = DATE.format(Instant.ofEpochMilli(modified(f))) + "   " + String.format("%.1f МБ", size(f) / 1048576.0);
 			ctx.drawText(textRenderer, meta, x + 18, ry + 13, DIM, false);
 

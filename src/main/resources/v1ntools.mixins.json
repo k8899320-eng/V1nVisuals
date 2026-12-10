@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "com.v1n41k.v1ntools.mixin",
 	"compatibilityLevel": "JAVA_21",
-	"client": ["DeathScreenAccessor", "SimpleOptionAccessor", "HandledScreenAccessor", "InactivityFpsLimiterMixin", "HeldItemViewModelMixin", "PlayerListEntrySkinMixin", "ZoomFovMixin", "ZoomScrollMixin", "PersistentProjectileAccessor", "GameRendererRecordMixin"],
+	"client": ["DeathScreenAccessor", "SimpleOptionAccessor", "HandledScreenAccessor", "InactivityFpsLimiterMixin", "HeldItemViewModelMixin", "PlayerListEntrySkinMixin", "ZoomFovMixin", "ZoomScrollMixin", "PersistentProjectileAccessor", "GameRendererRecordMixin", "CinemaLookMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

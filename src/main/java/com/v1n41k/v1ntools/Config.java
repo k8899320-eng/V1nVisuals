@@ -45,6 +45,7 @@ public class Config {
 	public RecordSettings rec = new RecordSettings();
 	public SocialSettings social = new SocialSettings();
 	public CreeperSaveSettings creeperSave = new CreeperSaveSettings();
+	public CinemaSettings cinema = new CinemaSettings();
 
 	public static class DeathSettings {
 		public boolean enabled = true;
@@ -219,6 +220,19 @@ public class Config {
 		public String audioDevice = "";    // пусто — найти самому
 	}
 
+	public static class CinemaSettings {
+		public boolean enabled = false;
+		public boolean smoothCamera = true;
+		public int smoothness = 4;
+		public int bars = 1;
+		public boolean vignette = true;
+		public boolean grain = true;
+		public int tone = 1;
+		public boolean hideHud = true;
+		public boolean hideHand = true;
+		public boolean noBob = true;
+	}
+
 	public static class CreeperSaveSettings {
 		public boolean enabled = true;
 		public int range = 8;
@@ -267,6 +281,7 @@ public class Config {
 						if (c.rec == null) c.rec = new RecordSettings();
 						if (c.social == null) c.social = new SocialSettings();
 						if (c.creeperSave == null) c.creeperSave = new CreeperSaveSettings();
+						if (c.cinema == null) c.cinema = new CinemaSettings();
 						if (c.version < 5) {
 							// HUD-элементы стали меньше по умолчанию
 							c.hud.invScale = 0.75f;

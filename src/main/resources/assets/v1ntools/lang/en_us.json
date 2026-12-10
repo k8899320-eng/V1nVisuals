@@ -7,5 +7,6 @@
 	"key.v1ntools.record": "Start/stop recording",
 	"key.v1ntools.replay": "Save replay",
 	"key.v1ntools.call_decline": "Decline call",
-	"key.v1ntools.creeper_save": "Creeper Save / accept call"
+	"key.v1ntools.creeper_save": "Creeper Save / accept call",
+	"key.v1ntools.cinema": "Cinema mode"
 }
