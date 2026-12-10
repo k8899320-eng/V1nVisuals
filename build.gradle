@@ -34,3 +34,13 @@ java {
 	sourceCompatibility = JavaVersion.VERSION_21
 	targetCompatibility = JavaVersion.VERSION_21
 }
+
+// Ник при запуске через ./gradlew runClient — всегда один и тот же,
+// иначе игра каждый раз придумывает новый (Player123), и скин/друзья «теряются».
+loom {
+	runs {
+		client {
+			programArgs "--username", project.findProperty("dev_username") ?: "V1n41k"
+		}
+	}
+}

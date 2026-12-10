@@ -58,6 +58,8 @@ public final class SkinService {
 	private record Profile(String skinPath, boolean slim, String cape, long fetchedAt, Identifier skinAsset) {}
 
 	private static final Map<String, Profile> cache = new ConcurrentHashMap<>();
+	/** Для каких ников уже пробовали вернуть свой скин в этой игре. */
+	private static final Map<String, Boolean> restoreTried = new ConcurrentHashMap<>();
 	private static final Map<String, Boolean> loading = new ConcurrentHashMap<>();
 	private static int tickCounter;
 
@@ -144,6 +146,7 @@ public final class SkinService {
 						cache.put(n, new Profile(path, slim, cape, now, asset));
 						if (path != null && asset == null) downloadSkin(mc, n, path);
 					}
+					restoreOwnSkin(names);
 				})
 				.exceptionally(ex -> {
 					for (String n : names) loading.remove(n);
@@ -181,6 +184,31 @@ public final class SkinService {
 			}
 		} catch (Exception e) {
 			V1nToolsClient.LOGGER.warn("Не удалось загрузить скин {}", name, e);
+		}
+	}
+
+	// ======================================================================== свой скин сохраняется на компьютере
+
+	private static Path localSkin() {
+		return FabricLoader.getInstance().getConfigDir().resolve("v1nvisuals").resolve("my_skin.png");
+	}
+
+	/**
+	 * Если на сервере у моего ника нет скина (новый ник, другой лаунчер, сбросилось),
+	 * а на компьютере сохранён мой последний скин — тихо загружаем его заново.
+	 */
+	private static void restoreOwnSkin(List<String> asked) {
+		String me = username().toLowerCase(Locale.ROOT);
+		if (!asked.contains(me) || restoreTried.putIfAbsent(me, true) != null) return;
+		Profile p = cache.get(me);
+		boolean noSkin = p == null || p.skinPath() == null;
+		Path local = localSkin();
+		String cape = CAPE_IDS[Math.floorMod(Config.INSTANCE.skin.cape, CAPE_IDS.length)];
+		boolean noCape = p == null || p.cape() == null || p.cape().isEmpty();
+		if (noSkin && Files.exists(local)) {
+			upload(local, Config.INSTANCE.skin.slim, cape);
+		} else if (noCape && !cape.isEmpty()) {
+			upload(null, Config.INSTANCE.skin.slim, cape);
 		}
 	}
 
@@ -251,7 +279,17 @@ public final class SkinService {
 						HttpResponse.BodyHandlers.ofString());
 				if (rpc.body().contains("nick_taken")) return "Этот ник уже занят другим игроком V1nVisuals";
 				if (rpc.statusCode() / 100 != 2) return "Ошибка сервера (" + rpc.statusCode() + ")";
-				if (path != null) Config.INSTANCE.skin.uploadedPath = path;
+				if (path != null) {
+					Config.INSTANCE.skin.uploadedPath = path;
+					// запоминаем скин на компьютере, чтобы вернуть его при смене ника/лаунчера
+					Path local = localSkin();
+					if (!skinFile.toAbsolutePath().equals(local.toAbsolutePath())) {
+						Files.createDirectories(local.getParent());
+						Files.copy(skinFile, local, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+					}
+				}
+				Config.INSTANCE.skin.slim = slim;
+				for (int i = 0; i < CAPE_IDS.length; i++) if (CAPE_IDS[i].equals(cape)) Config.INSTANCE.skin.cape = i;
 				Config.save();
 				invalidate(user);
 				return "Готово! Игроки с V1nVisuals увидят изменения в течение минуты.";
