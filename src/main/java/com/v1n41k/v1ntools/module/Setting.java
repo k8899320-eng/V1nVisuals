@@ -23,6 +23,9 @@ public sealed interface Setting {
 		public void next() { set.accept(Math.floorMod(get.getAsInt() + 1, options.length)); }
 	}
 
+	/** Клавиша: кликнул — нажми любую кнопку клавиатуры или мыши. */
+	record Bind(String label, Supplier<net.minecraft.client.option.KeyBinding> key) implements Setting {}
+
 	record Action(String label, Supplier<String> dynamicLabel, Supplier<Boolean> active, Runnable run) implements Setting {
 		public String text() { return dynamicLabel != null ? dynamicLabel.get() : label; }
 	}

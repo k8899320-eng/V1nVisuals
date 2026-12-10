@@ -37,11 +37,12 @@ public final class Modules {
 	public static final CreeperSaveModule CREEPER_SAVE = new CreeperSaveModule();
 	public static final CinemaModule CINEMA = new CinemaModule();
 	public static final QuickChestModule QUICK_CHEST = new QuickChestModule();
+	public static final ElytraSwapModule ELYTRA_SWAP = new ElytraSwapModule();
 
 	public static final List<Module> ALL = List.of(
 			GAMMA, SKY, CINEMA, TRAJ, VIEW_MODEL, KILL_FX, SKIN, TITLE_MENU,
 			MINIMAP, WAYPOINTS, LOOK, ARMOR_HUD, EFFECTS, COMBO, HELD, INVENTORY,
-			RECORD, SOCIAL, ZOOM, SPRINT, WATER_MLG, CREEPER_SAVE, SHIELD_BREAKER, QUICK_CHEST, SCROLLER, ANVIL, DEATH, BACKUP, PERF);
+			RECORD, SOCIAL, ZOOM, SPRINT, WATER_MLG, ELYTRA_SWAP, CREEPER_SAVE, SHIELD_BREAKER, QUICK_CHEST, SCROLLER, ANVIL, DEATH, BACKUP, PERF);
 
 	private Modules() {}
 

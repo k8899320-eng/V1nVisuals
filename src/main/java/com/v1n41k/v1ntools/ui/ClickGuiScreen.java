@@ -58,11 +58,13 @@ public class ClickGuiScreen extends Screen {
 	private int mouseX, mouseY;
 
 	private Setting.Slider dragging;
+	/** Ждём нажатия клавиши для этой настройки. */
+	private Setting.Bind listening;
 	private float dragX, dragW;
 
 	// Зоны клика, собираются при отрисовке
 	private record Hit(Object target, float x, float y, float w, float h, Kind kind) {}
-	private enum Kind { LINK, CATEGORY, CARD, BACK, HEADER_TOGGLE, TOGGLE, SLIDER, ACTION, CHOICE }
+	private enum Kind { BIND, LINK, CATEGORY, CARD, BACK, HEADER_TOGGLE, TOGGLE, SLIDER, ACTION, CHOICE }
 	private final List<Hit> hits = new ArrayList<>();
 
 	private float alpha = 1f;
@@ -314,6 +316,19 @@ public class ClickGuiScreen extends Screen {
 					hits.add(new Hit(ch, bx, y + 1, bw, 18, Kind.CHOICE));
 					y += 22;
 				}
+				case Setting.Bind b -> {
+					text(ctx, b.label(), cx, y + 6, 0xFFD4D4DC);
+					net.minecraft.client.option.KeyBinding kb = b.key().get();
+					String val = listening == b ? "Нажми клавишу…" : kb == null || kb.isUnbound() ? "Не назначена"
+							: kb.getBoundKeyLocalizedText().getString();
+					int bw = Math.max(70, textRenderer.getWidth(val) + 14);
+					int bx = cx + cw - bw;
+					boolean hover = Render2D.inside(mouseX, mouseY, bx, y + 1, bw, 18);
+					Render2D.rect(ctx, bx, y + 1, bw, 18, 5, c(listening == b ? 0xFF2B3158 : hover ? BUTTON_HOVER : BUTTON));
+					text(ctx, val, bx + (bw - textRenderer.getWidth(val)) / 2, y + 6, listening == b ? TEXT : ACCENT);
+					hits.add(new Hit(b, bx, y + 1, bw, 18, Kind.BIND));
+					y += 22;
+				}
 				case Setting.Action a -> {
 					boolean active = a.active().get();
 					boolean hover = active && Render2D.inside(mouseX, mouseY, cx, y + 2, cw, 18);
@@ -341,6 +356,12 @@ public class ClickGuiScreen extends Screen {
 	public boolean mouseClicked(Click click, boolean doubled) {
 		if (closeStart >= 0) return true;
 		int button = click.button();
+		if (listening != null) {
+			// назначаем кнопку мыши (кроме ЛКМ — ею нажимают на саму кнопку)
+			if (button != 0) bindKey(net.minecraft.client.util.InputUtil.Type.MOUSE.createFromCode(button));
+			else listening = null;
+			return true;
+		}
 		// последний добавленный — сверху, ищем с конца
 		for (int i = hits.size() - 1; i >= 0; i--) {
 			Hit h = hits.get(i);
@@ -349,6 +370,7 @@ public class ClickGuiScreen extends Screen {
 			if (inContent && (mouseY < viewTop || mouseY > viewBottom)) continue;
 			switch (h.kind()) {
 				case LINK -> ((Runnable) h.target()).run();
+				case BIND -> listening = (Setting.Bind) h.target();
 				case CATEGORY -> {
 					Module.Category cat = h.target() instanceof Module.Category cc ? cc : null;
 					if (cat != category || opened != null) {
@@ -419,6 +441,7 @@ public class ClickGuiScreen extends Screen {
 		viewDir = dir;
 		viewStart = System.nanoTime();
 		dragging = null;
+		listening = null;
 		scroll = scrollTarget = 0;
 	}
 
@@ -428,8 +451,24 @@ public class ClickGuiScreen extends Screen {
 		return true;
 	}
 
+	private void bindKey(net.minecraft.client.util.InputUtil.Key key) {
+		net.minecraft.client.option.KeyBinding kb = listening.key().get();
+		listening = null;
+		if (kb == null) return;
+		kb.setBoundKey(key);
+		net.minecraft.client.option.KeyBinding.updateKeysByCode();
+		client.options.write();
+	}
+
 	@Override
 	public boolean keyPressed(KeyInput input) {
+		if (listening != null) {
+			if (input.isEscape()) listening = null;
+			else if (input.getKeycode() == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE || input.getKeycode() == org.lwjgl.glfw.GLFW.GLFW_KEY_DELETE)
+				bindKey(net.minecraft.client.util.InputUtil.UNKNOWN_KEY);
+			else bindKey(net.minecraft.client.util.InputUtil.fromKeyCode(input));
+			return true;
+		}
 		if (V1nToolsClient.OPEN_MENU.matchesKey(input)) {
 			close();
 			return true;

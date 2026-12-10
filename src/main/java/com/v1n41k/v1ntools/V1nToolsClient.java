@@ -6,6 +6,7 @@ import com.v1n41k.v1ntools.hud.HudEditor;
 import java.util.List;
 import com.v1n41k.v1ntools.module.Modules;
 import com.v1n41k.v1ntools.module.CinemaModule;
+import com.v1n41k.v1ntools.module.ElytraSwapModule;
 import com.v1n41k.v1ntools.module.CreeperSaveModule;
 import com.v1n41k.v1ntools.module.RecordModule;
 import com.v1n41k.v1ntools.module.SocialModule;
@@ -62,12 +63,15 @@ public class V1nToolsClient implements ClientModInitializer {
 				"key.v1ntools.creeper_save", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Y, category));
 		SocialModule.DECLINE_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 				"key.v1ntools.call_decline", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, category));
+		ElytraSwapModule.KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+				"key.v1ntools.elytra_swap", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_R, category));
 		CinemaModule.KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 				"key.v1ntools.cinema", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F6, category));
 		FFmpeg.detectAsync();
 
 		ClientTickEvents.START_CLIENT_TICK.register(Modules.SHIELD_BREAKER::onStartTick);
 		ClientTickEvents.START_CLIENT_TICK.register(Modules.CREEPER_SAVE::onStartTick);
+		ClientTickEvents.START_CLIENT_TICK.register(Modules.ELYTRA_SWAP::onStartTick);
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (OPEN_MENU.wasPressed()) {

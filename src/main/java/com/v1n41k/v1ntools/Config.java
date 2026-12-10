@@ -47,6 +47,7 @@ public class Config {
 	public CreeperSaveSettings creeperSave = new CreeperSaveSettings();
 	public CinemaSettings cinema = new CinemaSettings();
 	public QuickChestSettings quickChest = new QuickChestSettings();
+	public ElytraSwapSettings elytraSwap = new ElytraSwapSettings();
 
 	public static class DeathSettings {
 		public boolean enabled = true;
@@ -221,6 +222,12 @@ public class Config {
 		public String audioDevice = "";    // пусто — найти самому
 	}
 
+	public static class ElytraSwapSettings {
+		public boolean enabled = true;
+		public boolean autoFly = true;
+		public boolean fireworks = true;
+	}
+
 	public static class QuickChestSettings {
 		public boolean enabled = true;
 		public boolean includeHotbar = true;
@@ -289,6 +296,7 @@ public class Config {
 						if (c.creeperSave == null) c.creeperSave = new CreeperSaveSettings();
 						if (c.cinema == null) c.cinema = new CinemaSettings();
 						if (c.quickChest == null) c.quickChest = new QuickChestSettings();
+						if (c.elytraSwap == null) c.elytraSwap = new ElytraSwapSettings();
 						if (c.version < 5) {
 							// HUD-элементы стали меньше по умолчанию
 							c.hud.invScale = 0.75f;
