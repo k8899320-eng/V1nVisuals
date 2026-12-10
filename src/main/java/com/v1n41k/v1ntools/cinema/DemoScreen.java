@@ -48,7 +48,8 @@ public class DemoScreen extends Screen {
 				"2. Встань на красивом открытом месте и смотри вдаль.",
 				"3. Нажми «Снять». Мышь и клавиатуру не трогай,",
 				"   окно игры не сворачивай. F6 — остановить.",
-				"Каждая сцена — отдельное видео в Z → Записи."
+				"Каждая сцена — отдельное видео в Z → Записи.",
+				"«Обычный вид» — без полос и затемнения, с интерфейсом."
 		};
 		for (String h : help) {
 			ctx.drawText(textRenderer, h, x, y, DIM, false);
@@ -77,13 +78,16 @@ public class DemoScreen extends Screen {
 		if (error != null) ctx.drawText(textRenderer, error, x, y + 22, 0xFFFF6B6B, false);
 
 		int by = height - 32;
-		int bw = (w - 6) / 2;
-		button(ctx, "▶ Снять", x, by, bw, 18, () -> {
-			List<DemoDirector.Scene> chosen = new ArrayList<>();
-			for (DemoDirector.Scene s : scenes) if (!off.contains(s.id())) chosen.add(s);
-			error = DemoDirector.start(chosen);
-		});
-		button(ctx, "Назад", x + bw + 6, by, bw, 18, this::close);
+		int bw = (w - 12) / 3;
+		button(ctx, "▶ Снять (обычный вид)", x, by - 22, w, 18, () -> start(true));
+		button(ctx, "▶ Снять (кино)", x, by, bw * 2 + 6, 18, () -> start(false));
+		button(ctx, "Назад", x + bw * 2 + 12, by, bw, 18, this::close);
+	}
+
+	private void start(boolean plain) {
+		List<DemoDirector.Scene> chosen = new ArrayList<>();
+		for (DemoDirector.Scene s : scenes) if (!off.contains(s.id())) chosen.add(s);
+		error = DemoDirector.start(chosen, plain);
 	}
 
 	@Override

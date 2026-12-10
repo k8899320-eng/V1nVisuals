@@ -69,7 +69,10 @@ public class CinemaModule extends Module {
 	}
 
 	/** Включён ли «киношный вид» прямо сейчас (сам режим или идёт демо-съёмка). */
-	public boolean on() { return isEnabled() || DemoDirector.running(); }
+	public boolean on() {
+		if (DemoDirector.running()) return !DemoDirector.plain();
+		return isEnabled();
+	}
 
 	public boolean smoothCamera() { return isEnabled() && c().smoothCamera; }
 
@@ -78,7 +81,10 @@ public class CinemaModule extends Module {
 		return isEnabled() && c().hideHud;
 	}
 
-	public boolean hideHand() { return on() && c().hideHand && !DemoDirector.showHand(); }
+	public boolean hideHand() {
+		if (DemoDirector.running()) return !DemoDirector.showHand() && c().hideHand;
+		return isEnabled() && c().hideHand;
+	}
 
 	@Override
 	public void tick(MinecraftClient mc) {

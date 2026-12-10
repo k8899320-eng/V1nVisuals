@@ -64,6 +64,7 @@ public class RecordModule extends Module {
 	/** Значок записи и всплывающие подсказки в правом верхнем углу. */
 	public void renderHud(DrawContext ctx) {
 		MinecraftClient mc = MinecraftClient.getInstance();
+		if (com.v1n41k.v1ntools.cinema.DemoDirector.running()) return; // в демо-ролике значков не надо
 		int sw = ctx.getScaledWindowWidth();
 		int y = 6;
 		if (Recorder.isRecording() && c().showIndicator) {

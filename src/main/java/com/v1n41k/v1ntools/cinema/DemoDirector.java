@@ -37,6 +37,8 @@ public final class DemoDirector {
 	private static List<Step> steps;
 	private static int stepIdx, stepTick, sceneNumber, total;
 	private static float baseYaw;
+	/** true — снимаем обычный вид игры, без кино-эффектов. */
+	private static boolean plain;
 	private static final List<KeyBinding> held = new ArrayList<>();
 
 	// что было до демо — вернём после
@@ -46,8 +48,9 @@ public final class DemoDirector {
 	private DemoDirector() {}
 
 	public static boolean running() { return scene != null || !queue.isEmpty(); }
-	public static boolean showHud() { return scene != null && scene.hud(); }
-	public static boolean showHand() { return scene != null && scene.hand(); }
+	public static boolean plain() { return plain; }
+	public static boolean showHud() { return plain || scene != null && scene.hud(); }
+	public static boolean showHand() { return plain || scene != null && scene.hand(); }
 	public static String status() {
 		if (scene == null) return null;
 		return "Демо: сцена " + sceneNumber + " из " + total + " — " + scene.title() + "  (F6 — остановить)";
@@ -77,15 +80,18 @@ public final class DemoDirector {
 				new B().run(() -> Modules.GAMMA.setEnabled(false)).list()));
 
 		l.add(new Scene("04_Траектории_лук", "Траектории: лук", false, true,
-				new B().cmd("time set 6000").cmd("item replace entity @s weapon.mainhand with bow")
+				new B().cmd("time set 6000").cmd("kill @e[tag=v1ndemo]")
+						.cmd("item replace entity @s weapon.mainhand with bow")
 						.cmd("item replace entity @s weapon.offhand with air").look(0, 0).wait(25)
-						.cmd("summon husk ^ ^ ^14 {NoAI:1b,PersistenceRequired:1b,Tags:[\"v1ndemo\"]}").wait(20).list(),
+						.cmd("summon husk ^ ^ ^12 {NoAI:1b,PersistenceRequired:1b,Tags:[\"v1ndemo\"]}").wait(25).list(),
 				new B().hold(() -> MinecraftClient.getInstance().options.useKey, true).run(() -> {
 							MinecraftClient mc = MinecraftClient.getInstance();
 							if (mc.player != null && mc.interactionManager != null && !mc.player.isUsingItem())
 								mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
 						})
-						.pan(35, -12, -7).pan(30, 12, 4)
+						// показываем, как гнётся линия, потом точно наводимся на кадавра
+						.pan(30, -14, -6).pan(25, 8, 3)
+						.aimAtHusk().wait(28)
 						.hold(() -> MinecraftClient.getInstance().options.useKey, false).wait(55).list(),
 				new B().cmd("kill @e[tag=v1ndemo]").list()));
 
@@ -141,7 +147,7 @@ public final class DemoDirector {
 	// ======================================================================== запуск
 
 	/** Запустить выбранные сцены. Возвращает текст ошибки или null. */
-	public static String start(List<Scene> scenes) {
+	public static String start(List<Scene> scenes, boolean plainLook) {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		if (mc.player == null || !mc.isInSingleplayer()) return "Зайди в одиночный мир (с читами)";
 		if (!com.v1n41k.v1ntools.record.FFmpeg.available()) return "Нужен ffmpeg для записи (Z → Записи)";
@@ -156,6 +162,7 @@ public final class DemoDirector {
 		Modules.TRAJ.setEnabled(true);
 
 		baseYaw = mc.player.getYaw();
+		plain = plainLook;
 		queue.clear();
 		queue.addAll(scenes);
 		total = scenes.size();
@@ -278,6 +285,33 @@ public final class DemoDirector {
 			s.add(new Step(ticks, null, i -> CinemaCamera.setTarget(
 					CinemaCamera.targetYaw() + dYaw / ticks, CinemaCamera.targetPitch() + dPitch / ticks)));
 			return this;
+		}
+
+		/** Навестись на ближайшего кадавра с учётом падения стрелы. */
+		B aimAtHusk() {
+			return run(() -> {
+				MinecraftClient mc = MinecraftClient.getInstance();
+				if (mc.player == null || mc.world == null) return;
+				net.minecraft.entity.Entity best = null;
+				double bd = 30;
+				for (net.minecraft.entity.Entity e : mc.world.getEntities()) {
+					if (e instanceof net.minecraft.entity.mob.HuskEntity && e.distanceTo(mc.player) < bd) {
+						bd = e.distanceTo(mc.player);
+						best = e;
+					}
+				}
+				if (best == null) return;
+				net.minecraft.util.math.Vec3d eye = mc.player.getEyePos();
+				net.minecraft.util.math.Vec3d to = best.getBoundingBox().getCenter();
+				double dx = to.x - eye.x, dz = to.z - eye.z;
+				double h = Math.sqrt(dx * dx + dz * dz);
+				double t = h / 2.9;                         // тиков до цели (стрела ~3 бл/тик)
+				double dy = to.y + 0.15 + 0.05 * t * t / 2 - (eye.y - 0.1);
+				float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90f;
+				float pitch = (float) -Math.toDegrees(Math.atan2(dy, h));
+				float cur = CinemaCamera.targetYaw();
+				CinemaCamera.setTarget(cur + net.minecraft.util.math.MathHelper.wrapDegrees(yaw - cur), pitch);
+			});
 		}
 
 		B hold(KeySupplier key, boolean on) {
