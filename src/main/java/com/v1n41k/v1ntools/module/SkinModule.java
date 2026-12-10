@@ -12,7 +12,7 @@ public class SkinModule extends Module {
 	private final List<Setting> settings;
 
 	public SkinModule() {
-		super("Скины и косметика", "Свой скин и плащ, бесплатно", Category.VISUAL);
+		super("Скины и косметика", "Скин, плащи, шапки, ботинки, рюкзаки, питомцы", Category.VISUAL);
 		settings = List.of(
 				new Setting.Action("Открыть меню скинов", null, () -> true, () -> {
 					MinecraftClient mc = MinecraftClient.getInstance();
@@ -29,7 +29,7 @@ public class SkinModule extends Module {
 
 	@Override
 	public List<String> infoLines() {
-		return List.of("Скин с Minecraft Inside + плащ.", "Видят игроки с V1nVisuals, работает на пиратке.");
+		return List.of("Скин, 15 плащей, 12 шапок, ботинки, рюкзаки и крылья, 7 питомцев.", "Видят игроки с V1nVisuals, работает на пиратке.");
 	}
 
 	@Override

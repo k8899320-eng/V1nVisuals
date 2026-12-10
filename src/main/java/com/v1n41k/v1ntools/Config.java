@@ -154,6 +154,10 @@ public class Config {
 		public boolean slim = false;
 		public int cape = 0;
 		public String uploadedPath = "";
+		public String hat = "";
+		public String boots = "";
+		public String back = "";
+		public String pet = "";
 	}
 
 	public static class ZoomSettings {

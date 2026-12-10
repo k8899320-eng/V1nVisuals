@@ -40,9 +40,26 @@ public class V1nToolsClient implements ClientModInitializer {
 
 	public static KeyBinding OPEN_MENU;
 
+	@SuppressWarnings("unchecked")
+	private static net.minecraft.client.render.entity.feature.FeatureRendererContext<
+			net.minecraft.client.render.entity.state.PlayerEntityRenderState,
+			net.minecraft.client.render.entity.model.PlayerEntityModel> castCtx(Object renderer) {
+		return (net.minecraft.client.render.entity.feature.FeatureRendererContext<
+				net.minecraft.client.render.entity.state.PlayerEntityRenderState,
+				net.minecraft.client.render.entity.model.PlayerEntityModel>) renderer;
+	}
+
 	@Override
 	public void onInitializeClient() {
 		Config.load();
+
+		// косметика V1nVisuals на игроках
+		net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
+				(type, renderer, helper, ctx) -> {
+					if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer) {
+						helper.register(new com.v1n41k.v1ntools.cosmetic.CosmeticsFeature(castCtx(renderer)));
+					}
+				});
 
 		KeyBinding.Category category = KeyBinding.Category.create(Identifier.of(MOD_ID, "main"));
 		OPEN_MENU = KeyBindingHelper.registerKeyBinding(new KeyBinding(

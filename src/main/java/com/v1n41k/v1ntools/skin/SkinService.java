@@ -49,13 +49,67 @@ public final class SkinService {
 	public static final String ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNyamZkYmtwdG56cmdjbXZmanZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4Mzg2MjgsImV4cCI6MjExMjQxNDYyOH0.WIxrCCHDPOeq0CnvRp420Mr5PQ__huM37z1LsSS3xFU";
 	private static final String BUCKET = "v1n-skins";
 
-	public static final String[] CAPE_IDS = {"", "v1n", "aurora", "fire", "night", "snow"};
-	public static final String[] CAPE_NAMES = {"Без плаща", "V1n", "Аврора", "Огонь", "Ночь", "Снег"};
+	public static final String[] CAPE_IDS = {"", "v1n", "aurora", "fire", "night", "snow",
+			"galaxy", "rainbow", "creeper", "ice", "lava", "gold", "sakura", "ocean", "mint", "matrix"};
+	public static final String[] CAPE_NAMES = {"Без плаща", "V1n", "Аврора", "Огонь", "Ночь", "Снег",
+			"Галактика", "Радуга", "Крипер", "Лёд", "Лава", "Золото", "Сакура", "Океан", "Мята", "Матрица"};
 
 	private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
 
 	/** Что известно про игрока. skinId == null — скина нет (или ещё не загрузился). */
-	private record Profile(String skinPath, boolean slim, String cape, long fetchedAt, Identifier skinAsset) {}
+	private record Profile(String skinPath, boolean slim, String cape, long fetchedAt, Identifier skinAsset,
+	                       String hat, String boots, String back, String pet) {
+		Profile(String skinPath, boolean slim, String cape, long fetchedAt, Identifier skinAsset) {
+			this(skinPath, slim, cape, fetchedAt, skinAsset, "", "", "", "");
+		}
+		Profile withAsset(Identifier a) { return new Profile(skinPath, slim, cape, fetchedAt, a, hat, boots, back, pet); }
+	}
+
+	/** Косметика игрока: шапка, ботинки, спина, питомец (пустая строка — нет). */
+	public record Cosmetic(String hat, String boots, String back, String pet) {
+		public boolean isEmpty() { return hat.isEmpty() && boots.isEmpty() && back.isEmpty() && pet.isEmpty(); }
+	}
+
+	private static String nz(String s) { return s == null ? "" : s; }
+
+	/** Мою косметику берём прямо из настроек (видно сразу), чужую — с сервера. */
+	public static Cosmetic cosmeticsOf(String name) {
+		if (!Config.INSTANCE.skin.enabled || name == null) return null;
+		if (name.equalsIgnoreCase(username())) {
+			var c = Config.INSTANCE.skin;
+			return new Cosmetic(nz(c.hat), nz(c.boots), nz(c.back), nz(c.pet));
+		}
+		Profile p = cache.get(name.toLowerCase(Locale.ROOT));
+		if (p == null) return null;
+		return new Cosmetic(nz(p.hat()), nz(p.boots()), nz(p.back()), nz(p.pet()));
+	}
+
+	private static long cosmeticsDirtyAt = -1;
+
+	/** Косметика поменялась в меню — отправим на сервер через секунду (чтобы не дёргать на каждый клик). */
+	public static void cosmeticsChanged() {
+		Config.save();
+		cosmeticsDirtyAt = System.currentTimeMillis();
+	}
+
+	private static void syncCosmetics() {
+		var c = Config.INSTANCE.skin;
+		CompletableFuture.runAsync(() -> {
+			try {
+				JsonObject body = new JsonObject();
+				body.addProperty("p_username", username().toLowerCase(Locale.ROOT));
+				body.addProperty("p_token", token());
+				body.addProperty("p_hat", nz(c.hat));
+				body.addProperty("p_boots", nz(c.boots));
+				body.addProperty("p_back", nz(c.back));
+				body.addProperty("p_pet", nz(c.pet));
+				HTTP.send(req(BASE_URL + "/rest/v1/rpc/v1n_set_cosmetics")
+						.header("Content-Type", "application/json")
+						.POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.ofString());
+			} catch (Exception ignored) {
+			}
+		});
+	}
 
 	private static final Map<String, Profile> cache = new ConcurrentHashMap<>();
 	/** Для каких ников уже пробовали вернуть свой скин в этой игре. */
@@ -88,9 +142,11 @@ public final class SkinService {
 			}
 		}
 		if (p == null) return original;
+		Cosmetic cos = cosmeticsOf(name);
+		boolean backWorn = cos != null && !cos.back().isEmpty();
 
 		Optional body = p.skinAsset() != null ? Optional.of(new AssetInfo.TextureAssetInfo(p.skinAsset())) : Optional.empty();
-		Optional cape = p.cape() != null && !p.cape().isEmpty()
+		Optional cape = !backWorn && p.cape() != null && !p.cape().isEmpty()
 				? Optional.of(new AssetInfo.TextureAssetInfo(Identifier.of("v1ntools", "capes/" + p.cape())))
 				: Optional.empty();
 		Optional model = p.skinAsset() != null ? Optional.of(p.slim() ? PlayerSkinType.SLIM : PlayerSkinType.WIDE) : Optional.empty();
@@ -100,7 +156,12 @@ public final class SkinService {
 
 	/** Раз в 2 секунды смотрим, нет ли новых игроков в табе, и спрашиваем сервер про них. */
 	public static void tick(MinecraftClient mc) {
-		if (!configured() || mc.getNetworkHandler() == null) return;
+		if (!configured()) return;
+		if (cosmeticsDirtyAt > 0 && System.currentTimeMillis() - cosmeticsDirtyAt > 1200) {
+			cosmeticsDirtyAt = -1;
+			syncCosmetics();
+		}
+		if (mc.getNetworkHandler() == null) return;
 		if (++tickCounter % 40 != 0) return;
 		long now = System.currentTimeMillis();
 		List<String> ask = new ArrayList<>();
@@ -133,7 +194,7 @@ public final class SkinService {
 			if (in.length() > 0) in.append(',');
 			in.append('"').append(n.replace("\"", "")).append('"');
 		}
-		String url = BASE_URL + "/rest/v1/v1n_profiles?select=username,skin_path,slim,cape&username=in.("
+		String url = BASE_URL + "/rest/v1/v1n_profiles?select=username,skin_path,slim,cape,hat,boots,back,pet&username=in.("
 				+ URLEncoder.encode(in.toString(), StandardCharsets.UTF_8) + ")";
 		HTTP.sendAsync(req(url).GET().build(), HttpResponse.BodyHandlers.ofString())
 				.thenAccept(resp -> {
@@ -157,7 +218,8 @@ public final class SkinService {
 						String cape = o.has("cape") && !o.get("cape").isJsonNull() ? o.get("cape").getAsString() : "";
 						Profile old = cache.get(n);
 						Identifier asset = old != null && path != null && path.equals(old.skinPath()) ? old.skinAsset() : null;
-						cache.put(n, new Profile(path, slim, cape, now, asset));
+						cache.put(n, new Profile(path, slim, cape, now, asset,
+								str(o, "hat"), str(o, "boots"), str(o, "back"), str(o, "pet")));
 						if (path != null && asset == null) downloadSkin(mc, n, path);
 					}
 					restoreOwnSkin(names);
@@ -166,6 +228,10 @@ public final class SkinService {
 					for (String n : names) loading.remove(n);
 					return null;
 				});
+	}
+
+	private static String str(JsonObject o, String k) {
+		return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsString() : "";
 	}
 
 	private static void downloadSkin(MinecraftClient mc, String name, String path) {
@@ -194,7 +260,7 @@ public final class SkinService {
 			tm.registerTexture(asset, new NativeImageBackedTexture(() -> "v1nvisuals skin " + name, copy));
 			Profile p = cache.get(name);
 			if (p != null && path.equals(p.skinPath())) {
-				cache.put(name, new Profile(p.skinPath(), p.slim(), p.cape(), p.fetchedAt(), asset));
+				cache.put(name, p.withAsset(asset));
 			}
 		} catch (Exception e) {
 			V1nToolsClient.LOGGER.warn("Не удалось загрузить скин {}", name, e);
@@ -283,6 +349,10 @@ public final class SkinService {
 		Path local = localSkin();
 		String cape = CAPE_IDS[Math.floorMod(Config.INSTANCE.skin.cape, CAPE_IDS.length)];
 		boolean noCape = p == null || p.cape() == null || p.cape().isEmpty();
+		var sc = Config.INSTANCE.skin;
+		boolean cosDiff = p == null || !nz(sc.hat).equals(nz(p.hat())) || !nz(sc.boots).equals(nz(p.boots()))
+				|| !nz(sc.back).equals(nz(p.back())) || !nz(sc.pet).equals(nz(p.pet()));
+		if (cosDiff) syncCosmetics();
 		if (noSkin && Files.exists(local)) {
 			upload(local, Config.INSTANCE.skin.slim, cape);
 		} else if (noCape && !cape.isEmpty()) {

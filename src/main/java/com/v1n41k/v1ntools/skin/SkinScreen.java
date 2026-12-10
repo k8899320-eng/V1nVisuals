@@ -1,6 +1,7 @@
 package com.v1n41k.v1ntools.skin;
 
 import com.v1n41k.v1ntools.Config;
+import com.v1n41k.v1ntools.cosmetic.Cosmetics;
 import com.v1n41k.v1ntools.ui.Render2D;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
@@ -29,7 +30,9 @@ public class SkinScreen extends Screen {
 	private boolean busy;
 	private int mouseX, mouseY;
 
-	private record Btn(String label, int x, int y, int w, Runnable action, boolean enabled) {}
+	private record Btn(String label, int x, int y, int w, Runnable action, boolean enabled, Runnable alt) {
+		Btn(String label, int x, int y, int w, Runnable action, boolean enabled) { this(label, x, y, w, action, enabled, null); }
+	}
 	private final List<Btn> buttons = new ArrayList<>();
 
 	public SkinScreen(Screen parent) {
@@ -43,7 +46,7 @@ public class SkinScreen extends Screen {
 	public void render(DrawContext ctx, int mx, int my, float delta) {
 		super.render(ctx, mx, my, delta);
 		// на маленьком окне всё окошко уменьшается целиком, чтобы ничего не обрезалось
-		float fit = Math.min(1f, Math.min((height - 16) / 290f, (width - 16) / (float) (W + 28)));
+		float fit = Math.min(1f, Math.min((height - 16) / 360f, (width - 16) / (float) (W + 28)));
 		float cxw = width / 2f, cyw = height / 2f;
 		mouseX = Math.round(cxw + (mx - cxw) / fit);
 		mouseY = Math.round(cyw + (my - cyw) / fit);
@@ -54,8 +57,8 @@ public class SkinScreen extends Screen {
 		pose.translate(cxw, cyw);
 		pose.scale(fit, fit);
 		pose.translate(-cxw, -cyw);
-		int x = (width - W) / 2, y = Math.round(cyw - 135 + 14);
-		Render2D.outline(ctx, x - 14, y - 14, W + 28, 270, 8, 0x22FFFFFF, 0xF0121217);
+		int x = (width - W) / 2, y = Math.round(cyw - 170 + 14);
+		Render2D.outline(ctx, x - 14, y - 14, W + 28, 340, 8, 0x22FFFFFF, 0xF0121217);
 
 		ctx.drawText(textRenderer, "Скины и косметика", x, y, TEXT, false);
 		ctx.drawText(textRenderer, "Ник: " + SkinService.username() + "  ·  видят игроки с V1nVisuals", x, y + 12, DIM, false);
@@ -76,9 +79,19 @@ public class SkinScreen extends Screen {
 				() -> { c().slim = !c().slim; Config.save(); }, true));
 		by += BTN_H + 6;
 		int ci = Math.floorMod(c().cape, SkinService.CAPE_IDS.length);
-		buttons.add(new Btn("Плащ: ‹ " + SkinService.CAPE_NAMES[ci] + " ›", x, by, W,
-				() -> { c().cape = (c().cape + 1) % SkinService.CAPE_IDS.length; Config.save(); }, true));
+		String capeLabel = "Плащ: ‹ " + SkinService.CAPE_NAMES[ci] + " ›" + (c().back != null && !c().back.isEmpty() && ci != 0 ? " (скрыт под спиной)" : "");
+		buttons.add(new Btn(capeLabel, x, by, W,
+				() -> { c().cape = (c().cape + 1) % SkinService.CAPE_IDS.length; Config.save(); }, true,
+				() -> { c().cape = Math.floorMod(c().cape - 1, SkinService.CAPE_IDS.length); Config.save(); }));
 		by += BTN_H + 6;
+		cosBtn("Шапка", Cosmetics.HATS, () -> c().hat, v -> c().hat = v, x, by);
+		cosBtn("Ботинки", Cosmetics.BOOTS, () -> c().boots, v -> c().boots = v, x + W / 2 + 3, by);
+		by += BTN_H + 4;
+		cosBtn("Спина", Cosmetics.BACKS, () -> c().back, v -> c().back = v, x, by);
+		cosBtn("Питомец", Cosmetics.PETS, () -> c().pet, v -> c().pet = v, x + W / 2 + 3, by);
+		by += BTN_H + 3;
+		ctx.drawText(textRenderer, "ПКМ — листать назад. Посмотреть: F5 или инвентарь (E)", x, by, DIM, false);
+		by += 13;
 		buttons.add(new Btn(c().enabled ? "Показывать скины V1nVisuals: вкл" : "Показывать скины V1nVisuals: выкл", x, by, W,
 				() -> { c().enabled = !c().enabled; Config.save(); }, true));
 		by += BTN_H + 10;
@@ -100,6 +113,15 @@ public class SkinScreen extends Screen {
 		pose.popMatrix();
 	}
 
+	private void cosBtn(String title, List<Cosmetics.Item> list, java.util.function.Supplier<String> get,
+	                    java.util.function.Consumer<String> set, int bx, int by) {
+		String label = title + ": " + Cosmetics.name(list, get.get());
+		label = textRenderer.trimToWidth(label, W / 2 - 10);
+		buttons.add(new Btn(label, bx, by, W / 2 - 3,
+				() -> { set.accept(Cosmetics.next(list, get.get(), 1)); SkinService.cosmeticsChanged(); }, true,
+				() -> { set.accept(Cosmetics.next(list, get.get(), -1)); SkinService.cosmeticsChanged(); }));
+	}
+
 	private List<String> wrap(String s, int w) {
 		List<String> out = new ArrayList<>();
 		String rest = s;
@@ -114,11 +136,13 @@ public class SkinScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(Click click, boolean doubled) {
-		if (click.button() == 0) {
+		if (click.button() == 0 || click.button() == 1) {
 			for (Btn b : new ArrayList<>(buttons)) {
 				if (b.enabled() && Render2D.inside(mouseX, mouseY, b.x(), b.y(), b.w(), BTN_H)) {
+					Runnable r = click.button() == 1 ? b.alt() : b.action();
+					if (r == null) continue;
 					ClickableWidget.playClickSound(client.getSoundManager());
-					b.action().run();
+					r.run();
 					return true;
 				}
 			}
