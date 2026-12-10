@@ -100,6 +100,7 @@ public class CreeperSaveModule extends Module {
 		}
 		target = best;
 		active = true;
+		raiseCooldown = 0;
 		activeTicks = calmTicks = afterTicks = 0;
 		return true;
 	}
@@ -120,23 +121,79 @@ public class CreeperSaveModule extends Module {
 
 	private void tickActive(MinecraftClient mc, ClientPlayerEntity p) {
 		activeTicks++;
-		CreeperEntity cr = target;
 
-		// крипер взорвался / исчез — держим щит ещё чуть-чуть, потом опускаем
-		if (cr == null || cr.isRemoved() || !cr.isAlive()) {
-			if (++afterTicks > 4) stop(mc);
-			else holdShield(mc, p);
-			return;
+		// цель взорвалась или исчезла — ищем следующего шипящего крипера рядом
+		if (target == null || target.isRemoved() || !target.isAlive()) {
+			CreeperEntity next = findFusing(mc, p);
+			if (next != null) {
+				target = next;
+				afterTicks = 0;
+			} else {
+				// держим щит ещё полсекунды после взрыва (осколки, второй взрыв), потом опускаем
+				holdShield(mc, p);
+				if (++afterTicks > 10) stop(mc);
+				return;
+			}
 		}
-		boolean fusing = cr.isIgnited() || cr.getFuseSpeed() > 0 || cr.getLerpedFuseTime(1f) > 0;
+		CreeperEntity cr = target;
+		boolean fusing = isFusing(cr);
 		calmTicks = fusing ? 0 : calmTicks + 1;
-		if (calmTicks > 40 || activeTicks > 200 || cr.distanceTo(p) > c().range + 8) {
+		// крипер передумал взрываться (отошёл) — ждём 3 секунды, вдруг снова зашипит
+		if (calmTicks > 60) {
+			CreeperEntity next = findFusing(mc, p);
+			if (next == null) { stop(mc); return; }
+			target = cr = next;
+			calmTicks = 0;
+		}
+		if (activeTicks > 300 || cr.distanceTo(p) > c().range + 10) {
 			stop(mc);
 			return;
 		}
 
 		if (c().turn) aimAt(p, cr);
 		holdShield(mc, p);
+	}
+
+	private static boolean isFusing(CreeperEntity cr) {
+		return cr.isIgnited() || cr.getFuseSpeed() > 0 || cr.getLerpedFuseTime(1f) > 0;
+	}
+
+	/** Ближайший шипящий крипер рядом (или null). */
+	private CreeperEntity findFusing(MinecraftClient mc, ClientPlayerEntity p) {
+		CreeperEntity best = null;
+		double bd = c().range + 4;
+		for (Entity e : mc.world.getEntities()) {
+			if (e instanceof CreeperEntity cr && cr.isAlive() && isFusing(cr) && cr.distanceTo(p) < bd) {
+				bd = cr.distanceTo(p);
+				best = cr;
+			}
+		}
+		return best;
+	}
+
+	/** Щит заблокирован поднятым: опустить его может только сам Creeper Save (или повторное Y). */
+	public boolean locksShield(net.minecraft.entity.player.PlayerEntity player) {
+		return active && player == MinecraftClient.getInstance().player;
+	}
+
+	private int raiseCooldown;
+
+	private void holdShield(MinecraftClient mc, ClientPlayerEntity p) {
+		// пока ПКМ «зажата», игра сама щит не опускает
+		mc.options.useKey.setPressed(true);
+		if (!p.getOffHandStack().isOf(Items.SHIELD)) return;
+		boolean shieldUp = p.isUsingItem() && p.getActiveItem().isOf(Items.SHIELD);
+		if (raiseCooldown > 0) raiseCooldown--;
+		if (!shieldUp && raiseCooldown == 0) {
+			// щит опустился (урон, сервер, ел что-то) — поднимаем снова, но не чаще раза в 5 тиков
+			if (p.isUsingItem()) {
+				active = false;               // чтобы наша же блокировка не мешала прервать еду
+				mc.interactionManager.stopUsingItem(p);
+				active = true;
+			}
+			mc.interactionManager.interactItem(p, Hand.OFF_HAND);
+			raiseCooldown = 5;
+		}
 	}
 
 	private void aimAt(ClientPlayerEntity p, CreeperEntity cr) {
@@ -159,16 +216,6 @@ public class CreeperSaveModule extends Module {
 		p.setYaw(ny);
 		p.setPitch(MathHelper.clamp(np, -90f, 90f));
 		p.setHeadYaw(ny);
-	}
-
-	private void holdShield(MinecraftClient mc, ClientPlayerEntity p) {
-		if (!p.getOffHandStack().isOf(Items.SHIELD)) return;
-		if (!(p.isUsingItem() && p.getActiveHand() == Hand.OFF_HAND)) {
-			if (p.isUsingItem()) mc.interactionManager.stopUsingItem(p); // например, ел — прерываем
-			mc.interactionManager.interactItem(p, Hand.OFF_HAND);
-		}
-		// пока ПКМ «зажата», игра не опускает щит
-		mc.options.useKey.setPressed(true);
 	}
 
 	private void stop(MinecraftClient mc) {
