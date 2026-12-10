@@ -3,5 +3,9 @@
 	"key.v1ntools.menu": "Открыть меню",
 	"key.v1ntools.zoom": "Зум",
 	"key.v1ntools.waypoint": "Поставить метку",
-	"key.v1ntools.worldmap": "Карта мира"
+	"key.v1ntools.worldmap": "Карта мира",
+	"key.v1ntools.record": "Запись экрана (начать/закончить)",
+	"key.v1ntools.replay": "Сохранить повтор",
+	"key.v1ntools.call_accept": "Принять звонок",
+	"key.v1ntools.call_decline": "Отклонить звонок"
 }

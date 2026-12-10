@@ -3,5 +3,9 @@
 	"key.v1ntools.menu": "Open menu",
 	"key.v1ntools.zoom": "Zoom",
 	"key.v1ntools.waypoint": "Add waypoint",
-	"key.v1ntools.worldmap": "World map"
+	"key.v1ntools.worldmap": "World map",
+	"key.v1ntools.record": "Start/stop recording",
+	"key.v1ntools.replay": "Save replay",
+	"key.v1ntools.call_accept": "Accept call",
+	"key.v1ntools.call_decline": "Decline call"
 }

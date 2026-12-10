@@ -38,6 +38,8 @@ public class V1nTitleScreen extends Screen {
 				new Entry("Одиночная игра", () -> client.setScreen(new SelectWorldScreen(this))),
 				new Entry("Сетевая игра", () -> client.setScreen(new MultiplayerScreen(this))),
 				new Entry("Скины и косметика", () -> client.setScreen(new com.v1n41k.v1ntools.skin.SkinScreen(this))),
+				new Entry("Друзья и чат", () -> client.setScreen(new com.v1n41k.v1ntools.social.FriendsScreen(this))),
+				new Entry("Записи", () -> client.setScreen(new com.v1n41k.v1ntools.record.RecordingsScreen(this))),
 				new Entry("Настройки", () -> client.setScreen(new OptionsScreen(this, client.options))),
 				new Entry("Выход", () -> client.scheduleStop())
 		);
@@ -113,6 +115,18 @@ public class V1nTitleScreen extends Screen {
 			ctx.drawText(textRenderer, e.label(), tx, y + (btnH - 8) / 2,
 					Render2D.fade(Render2D.mix(0xFFD8D8E0, 0xFFFFFFFF, h), a), false);
 		}
+
+		// значок непрочитанных у «Друзья и чат»
+		int unread = com.v1n41k.v1ntools.social.SocialService.totalUnread()
+				+ com.v1n41k.v1ntools.social.SocialService.incoming().size();
+		if (unread > 0) {
+			int y = top + 3 * (btnH + btnGap);
+			String u = unread > 9 ? "9+" : String.valueOf(unread);
+			int uw = textRenderer.getWidth(u) + 8;
+			Render2D.rect(ctx, left + BTN_W - uw - 8, y + (btnH - 12) / 2, uw, 12, 6, ACCENT);
+			ctx.drawText(textRenderer, u, left + BTN_W - uw - 4, y + (btnH - 12) / 2 + 2, 0xFF0A0B10, false);
+		}
+		com.v1n41k.v1ntools.module.Modules.SOCIAL.renderHud(ctx);
 
 		String by = "by V1n41k";
 		ctx.drawText(textRenderer, by, width - textRenderer.getWidth(by) - 8, height - 14, Render2D.fade(TEXT_DIM, appear), false);

@@ -62,7 +62,7 @@ public class ClickGuiScreen extends Screen {
 
 	// Зоны клика, собираются при отрисовке
 	private record Hit(Object target, float x, float y, float w, float h, Kind kind) {}
-	private enum Kind { CATEGORY, CARD, BACK, HEADER_TOGGLE, TOGGLE, SLIDER, ACTION, CHOICE }
+	private enum Kind { LINK, CATEGORY, CARD, BACK, HEADER_TOGGLE, TOGGLE, SLIDER, ACTION, CHOICE }
 	private final List<Hit> hits = new ArrayList<>();
 
 	private float alpha = 1f;
@@ -178,6 +178,33 @@ public class ClickGuiScreen extends Screen {
 			String name = cat == null ? "Все" : cat.title;
 			text(ctx, name, (int) bx + 10, y + 6, sel ? TEXT : hover ? 0xFFBDBDC8 : TEXT_DIM);
 			hits.add(new Hit(cat == null ? "ALL" : cat, bx, y, bw, bh, Kind.CATEGORY));
+			y += 23;
+		}
+
+		// отдельные экраны: друзья и записи
+		ctx.fill(wx + 10, y + 2, wx + SIDE - 10, y + 3, c(BORDER));
+		y += 8;
+		int unread = com.v1n41k.v1ntools.social.SocialService.totalUnread()
+				+ com.v1n41k.v1ntools.social.SocialService.incoming().size();
+		String[] names = {"Друзья и чат", "Записи"};
+		Runnable[] actions = {
+				() -> client.setScreen(new com.v1n41k.v1ntools.social.FriendsScreen(this)),
+				() -> client.setScreen(new com.v1n41k.v1ntools.record.RecordingsScreen(this))};
+		for (int i = 0; i < names.length; i++) {
+			float bx = wx + 8, bw = SIDE - 16, bh = 20;
+			boolean hover = Render2D.inside(mouseX, mouseY, bx, y, bw, bh);
+			if (hover) Render2D.rect(ctx, bx, y, bw, bh, 5, c(0xFF16161C));
+			text(ctx, names[i], (int) bx + 10, y + 6, hover ? 0xFFBDBDC8 : TEXT_DIM);
+			if (i == 0 && unread > 0) {
+				String u = unread > 9 ? "9+" : String.valueOf(unread);
+				int uw = textRenderer.getWidth(u) + 6;
+				Render2D.rect(ctx, bx + bw - uw - 4, y + 5, uw, 10, 5, c(ACCENT));
+				text(ctx, u, (int) (bx + bw - uw - 1), y + 6, 0xFF0A0B10);
+			}
+			if (i == 1 && com.v1n41k.v1ntools.record.Recorder.isRecording()) {
+				Render2D.rect(ctx, bx + bw - 10, y + 7, 6, 6, 3, c(0xFFFF4040));
+			}
+			hits.add(new Hit(actions[i], bx, y, bw, bh, Kind.LINK));
 			y += 23;
 		}
 		text(ctx, "Z — закрыть", wx + 14, wy + H - 16, TEXT_FAINT);
@@ -318,9 +345,10 @@ public class ClickGuiScreen extends Screen {
 		for (int i = hits.size() - 1; i >= 0; i--) {
 			Hit h = hits.get(i);
 			if (!Render2D.inside(mouseX, mouseY, h.x(), h.y(), h.w(), h.h())) continue;
-			boolean inContent = h.kind() != Kind.CATEGORY;
+			boolean inContent = h.kind() != Kind.CATEGORY && h.kind() != Kind.LINK;
 			if (inContent && (mouseY < viewTop || mouseY > viewBottom)) continue;
 			switch (h.kind()) {
+				case LINK -> ((Runnable) h.target()).run();
 				case CATEGORY -> {
 					Module.Category cat = h.target() instanceof Module.Category cc ? cc : null;
 					if (cat != category || opened != null) {

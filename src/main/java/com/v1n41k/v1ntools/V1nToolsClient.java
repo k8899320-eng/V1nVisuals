@@ -5,6 +5,11 @@ import com.v1n41k.v1ntools.hud.DeathHud;
 import com.v1n41k.v1ntools.hud.HudEditor;
 import java.util.List;
 import com.v1n41k.v1ntools.module.Modules;
+import com.v1n41k.v1ntools.module.RecordModule;
+import com.v1n41k.v1ntools.module.SocialModule;
+import com.v1n41k.v1ntools.record.FFmpeg;
+import com.v1n41k.v1ntools.record.Recorder;
+import com.v1n41k.v1ntools.social.SocialService;
 import com.v1n41k.v1ntools.module.WaypointsModule;
 import com.v1n41k.v1ntools.module.ZoomModule;
 import com.v1n41k.v1ntools.ui.ClickGuiScreen;
@@ -47,6 +52,16 @@ public class V1nToolsClient implements ClientModInitializer {
 		WaypointsModule.MAP_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 				"key.v1ntools.worldmap", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_M, category));
 
+		RecordModule.RECORD_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+				"key.v1ntools.record", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F8, category));
+		RecordModule.REPLAY_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+				"key.v1ntools.replay", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F9, category));
+		SocialModule.ACCEPT_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+				"key.v1ntools.call_accept", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Y, category));
+		SocialModule.DECLINE_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+				"key.v1ntools.call_decline", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, category));
+		FFmpeg.detectAsync();
+
 		ClientTickEvents.START_CLIENT_TICK.register(Modules.SHIELD_BREAKER::onStartTick);
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -61,6 +76,8 @@ public class V1nToolsClient implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
 			Modules.ZOOM.restore(client);
 			Modules.GAMMA.restoreOnExit(client);
+			Recorder.shutdown();
+			SocialService.shutdown();
 		});
 
 		DeathTracker.register();
@@ -70,6 +87,7 @@ public class V1nToolsClient implements ClientModInitializer {
 		Modules.COMBO.register();
 		Modules.ANVIL.register();
 		Modules.KILL_FX.register();
+		Modules.TRAJ.register();
 		HudEditor.register(List.of(Modules.EFFECTS, Modules.COMBO, Modules.HELD, Modules.INVENTORY, Modules.ARMOR_HUD, Modules.LOOK));
 		registerPacks();
 
@@ -89,6 +107,11 @@ public class V1nToolsClient implements ClientModInitializer {
 					Modules.INVENTORY.renderHud(ctx, edit);
 					Modules.COMBO.renderHud(ctx, edit);
 					Modules.LOOK.renderLookAt(ctx, edit);
+				});
+		HudElementRegistry.attachElementAfter(VanillaHudElements.CHAT,
+				Identifier.of(MOD_ID, "record_social"), (ctx, tick) -> {
+					Modules.RECORD.renderHud(ctx);
+					Modules.SOCIAL.renderHud(ctx);
 				});
 		// Ванильные иконки эффектов прячем, если включён наш список эффектов
 		HudElementRegistry.replaceElement(VanillaHudElements.STATUS_EFFECTS, original -> (ctx, tick) -> {

@@ -191,7 +191,7 @@ public final class SkinService {
 	}
 
 	/** Секретный ключ этого компьютера для ника. Создаётся один раз. */
-	private static String token() throws Exception {
+	public static String token() throws Exception {
 		Path dir = FabricLoader.getInstance().getConfigDir().resolve("v1nvisuals");
 		Path file = dir.resolve("token.txt");
 		if (Files.exists(file)) return Files.readString(file).trim();

@@ -41,6 +41,9 @@ public class Config {
 	public WaypointSettings waypoints = new WaypointSettings();
 	public MlgSettings mlg = new MlgSettings();
 	public ShieldBreakSettings shieldBreak = new ShieldBreakSettings();
+	public TrajSettings traj = new TrajSettings();
+	public RecordSettings rec = new RecordSettings();
+	public SocialSettings social = new SocialSettings();
 
 	public static class DeathSettings {
 		public boolean enabled = true;
@@ -196,6 +199,33 @@ public class Config {
 		public boolean onlyMine = true; // только игроки, которых убил ты
 	}
 
+	public static class TrajSettings {
+		public boolean enabled = true;
+		public boolean own = true;
+		public boolean others = true;
+		public boolean othersThrowables = false;
+		public boolean flying = true;
+		public int width = 2;
+	}
+
+	public static class RecordSettings {
+		public boolean enabled = true;     // повтор F9 (запись последних секунд в фоне)
+		public int quality = 1;            // 0 — как экран, 1 — половина, 2 — четверть
+		public int fps = 30;
+		public int replaySeconds = 30;
+		public boolean audio = true;
+		public boolean showIndicator = true;
+		public String audioDevice = "";    // пусто — найти самому
+	}
+
+	public static class SocialSettings {
+		public boolean enabled = true;
+		public boolean notify = true;
+		public boolean sounds = true;
+		public int callVolume = 100;
+		public int micVolume = 100;
+	}
+
 	public static void load() {
 		try {
 			if (!Files.exists(FILE)) {
@@ -225,6 +255,9 @@ public class Config {
 						if (c.waypoints == null) c.waypoints = new WaypointSettings();
 						if (c.mlg == null) c.mlg = new MlgSettings();
 						if (c.shieldBreak == null) c.shieldBreak = new ShieldBreakSettings();
+						if (c.traj == null) c.traj = new TrajSettings();
+						if (c.rec == null) c.rec = new RecordSettings();
+						if (c.social == null) c.social = new SocialSettings();
 						if (c.version < 5) {
 							// HUD-элементы стали меньше по умолчанию
 							c.hud.invScale = 0.75f;
