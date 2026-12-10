@@ -135,6 +135,13 @@ footer{max-width:1180px;margin:0 auto;padding:50px 24px 60px;color:var(--faint);
 .ver ul{margin-left:18px;color:var(--dim);font-size:15px;display:grid;gap:4px}
 .ver ul b{color:var(--text);font-weight:700}
 
+
+.cmd{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px}
+.cmd h3{font-family:Unbounded;font-size:17px;margin-bottom:8px}
+.cmd p{color:var(--dim);font-size:15px;margin-bottom:12px}
+.cmdbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cmdbox code{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:13px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;white-space:nowrap;color:var(--text)}
+
 @media (max-width:960px){
   .hero{grid-template-columns:1fr;padding-top:120px}
   .shot{transform:none}
@@ -295,6 +302,11 @@ footer{max-width:1180px;margin:0 auto;padding:50px 24px 60px;color:var(--faint);
     <div class="key"><kbd>J</kbd>Быстрый чат</div>
     <div class="key"><kbd>X</kbd>Рация в звонке</div>
   </div>
+  <div class="cmd reveal" id="linux">
+    <h3>Linux: установка и обновление одной командой</h3>
+    <p>Скачивает последнюю версию прямо в <b>~/.minecraft/mods</b> и заменяет старый V1nVisuals. Другие моды не трогает. Закрой игру и вставь в терминал.</p>
+    <div class="cmdbox"><code id="cmdText">mkdir -p ~/.minecraft/mods &amp;&amp; cd ~/.minecraft/mods &amp;&amp; rm -f V1nVisuals*.jar &amp;&amp; wget -q --show-progress -O V1nVisuals-1.21.11.jar https://github.com/k8899320-eng/V1nVisuals/releases/latest/download/V1nVisuals-1.21.11.jar &amp;&amp; ls</code><button class="btn" id="copyCmd" type="button">Скопировать</button></div>
+  </div>
 </section>
 
 <section id="updates">
@@ -405,6 +417,8 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
 const lb=document.getElementById('lb');
 document.querySelectorAll('.g img').forEach(img=>img.addEventListener('click',()=>{lb.querySelector('img').src=img.src;lb.classList.add('on')}));
 lb.addEventListener('click',()=>lb.classList.remove('on'));
+
+(function(){var b=document.getElementById('copyCmd');if(!b)return;b.addEventListener('click',function(){var t=document.getElementById('cmdText').textContent;var done=function(){b.textContent='Скопировано';setTimeout(function(){b.textContent='Скопировать'},1800)};if(navigator.clipboard){navigator.clipboard.writeText(t).then(done,function(){fb()})}else fb();function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();done()}})})();
 </script>
 </body>
 </html>
