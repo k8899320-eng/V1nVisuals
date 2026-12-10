@@ -27,12 +27,19 @@ jobs:
           JAR=$(ls build/libs/*.jar | grep -v -- '-sources' | head -n1)
           cp "$JAR" V1nVisuals-1.21.11.jar
           ls -l V1nVisuals-1.21.11.jar
-      - name: Publish release "latest"
+      - name: Publish release for this version
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          VER=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          TAG="v$VER"
+          # старый общий релиз «latest» больше не нужен
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest V1nVisuals-1.21.11.jar \
-            --title "V1nVisuals для 1.21.11" \
-            --notes "Скачай V1nVisuals-1.21.11.jar и положи в папку mods вместе с Fabric API. Сайт: https://k8899320-eng.github.io/V1nVisuals/" \
-            --target "${{ github.sha }}" --latest
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" V1nVisuals-1.21.11.jar --clobber
+          else
+            gh release create "$TAG" V1nVisuals-1.21.11.jar \
+              --title "V1nVisuals $VER для 1.21.11" \
+              --notes "Скачай V1nVisuals-1.21.11.jar и положи в папку mods вместе с Fabric API. Сайт: https://k8899320-eng.github.io/V1nVisuals/" \
+              --target "${{ github.sha }}" --latest
+          fi
