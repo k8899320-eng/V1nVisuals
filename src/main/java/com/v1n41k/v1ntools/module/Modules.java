@@ -38,11 +38,16 @@ public final class Modules {
 	public static final CinemaModule CINEMA = new CinemaModule();
 	public static final QuickChestModule QUICK_CHEST = new QuickChestModule();
 	public static final ElytraSwapModule ELYTRA_SWAP = new ElytraSwapModule();
+	public static final ClockModule CLOCK = new ClockModule();
+	public static final DamageNumbersModule DAMAGE = new DamageNumbersModule();
+	public static final HitFxModule HIT_FX = new HitFxModule();
+	public static final MenuAnimModule MENU_ANIM = new MenuAnimModule();
+	public static final DurabilityModule DURABILITY = new DurabilityModule();
 
 	public static final List<Module> ALL = List.of(
-			GAMMA, SKY, CINEMA, TRAJ, VIEW_MODEL, KILL_FX, SKIN, TITLE_MENU,
-			MINIMAP, WAYPOINTS, LOOK, ARMOR_HUD, EFFECTS, COMBO, HELD, INVENTORY,
-			RECORD, SOCIAL, ZOOM, SPRINT, WATER_MLG, ELYTRA_SWAP, CREEPER_SAVE, SHIELD_BREAKER, QUICK_CHEST, SCROLLER, ANVIL, DEATH, BACKUP, PERF);
+			GAMMA, SKY, CINEMA, TRAJ, DAMAGE, HIT_FX, MENU_ANIM, VIEW_MODEL, KILL_FX, SKIN, TITLE_MENU,
+			MINIMAP, WAYPOINTS, CLOCK, LOOK, ARMOR_HUD, EFFECTS, COMBO, HELD, INVENTORY,
+			RECORD, SOCIAL, ZOOM, SPRINT, WATER_MLG, ELYTRA_SWAP, DURABILITY, CREEPER_SAVE, SHIELD_BREAKER, QUICK_CHEST, SCROLLER, ANVIL, DEATH, BACKUP, PERF);
 
 	private Modules() {}
 

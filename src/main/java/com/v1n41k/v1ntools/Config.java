@@ -48,6 +48,12 @@ public class Config {
 	public CinemaSettings cinema = new CinemaSettings();
 	public QuickChestSettings quickChest = new QuickChestSettings();
 	public ElytraSwapSettings elytraSwap = new ElytraSwapSettings();
+	public ClockSettings clock = new ClockSettings();
+	public DamageSettings damage = new DamageSettings();
+	public HitFxSettings hitFx = new HitFxSettings();
+	public MenuAnimSettings menuAnim = new MenuAnimSettings();
+	public DurabilitySettings durability = new DurabilitySettings();
+	public FriendsMapSettings friendsMap = new FriendsMapSettings();
 
 	public static class DeathSettings {
 		public boolean enabled = true;
@@ -220,6 +226,42 @@ public class Config {
 		public boolean audio = true;
 		public boolean showIndicator = true;
 		public String audioDevice = "";    // пусто — найти самому
+		public boolean watermark = true;   // «V1nVisuals» в углу видео
+		public boolean watermarkNick = true;
+	}
+
+	public static class ClockSettings {
+		public boolean enabled = true;
+		public boolean nightWarn = true;
+		public float x = 0.99f, y = 0.01f, scale = 1f;
+	}
+
+	public static class DamageSettings {
+		public boolean enabled = true;
+		public boolean onlyMine = true;
+		public boolean hearts = false;
+	}
+
+	public static class HitFxSettings {
+		public boolean enabled = true;
+		public int amount = 100;
+	}
+
+	public static class MenuAnimSettings {
+		public boolean enabled = true;
+		public int durationMs = 160;
+	}
+
+	public static class DurabilitySettings {
+		public boolean enabled = true;
+		public int threshold = 20;
+		public boolean sound = true;
+	}
+
+	public static class FriendsMapSettings {
+		public boolean enabled = true;
+		public boolean onMinimap = true;
+		public boolean onScreen = true;
 	}
 
 	public static class ElytraSwapSettings {
@@ -297,6 +339,12 @@ public class Config {
 						if (c.cinema == null) c.cinema = new CinemaSettings();
 						if (c.quickChest == null) c.quickChest = new QuickChestSettings();
 						if (c.elytraSwap == null) c.elytraSwap = new ElytraSwapSettings();
+						if (c.clock == null) c.clock = new ClockSettings();
+						if (c.damage == null) c.damage = new DamageSettings();
+						if (c.hitFx == null) c.hitFx = new HitFxSettings();
+						if (c.menuAnim == null) c.menuAnim = new MenuAnimSettings();
+						if (c.durability == null) c.durability = new DurabilitySettings();
+						if (c.friendsMap == null) c.friendsMap = new FriendsMapSettings();
 						if (c.version < 5) {
 							// HUD-элементы стали меньше по умолчанию
 							c.hud.invScale = 0.75f;

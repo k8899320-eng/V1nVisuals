@@ -134,12 +134,16 @@ public class RecordingsScreen extends Screen {
 			button(ctx, "▶ Смотреть", bx, ry + 3, 58, ROW - 9, () -> Util.getOperatingSystem().open(ff));
 		}
 
-		int bw = (W - 6) / 2;
-		button(ctx, "Открыть папку", x, height - 32, bw, 18, () -> {
+		int bw = (W - 12) / 3;
+		button(ctx, "Папка видео", x, height - 32, bw, 18, () -> {
 			try { Files.createDirectories(Recorder.recordingsDir()); } catch (IOException ignored) {}
 			Util.getOperatingSystem().open(Recorder.recordingsDir());
 		});
-		button(ctx, "Назад", x + bw + 6, height - 32, bw, 18, this::close);
+		button(ctx, "Скриншоты", x + bw + 6, height - 32, bw, 18, () -> {
+			try { Files.createDirectories(CleanShot.dir()); } catch (IOException ignored) {}
+			Util.getOperatingSystem().open(CleanShot.dir());
+		});
+		button(ctx, "Назад", x + 2 * (bw + 6), height - 32, bw, 18, this::close);
 	}
 
 	@Override

@@ -68,6 +68,57 @@ public final class SocialService {
 	private static String toast;
 	private static long toastUntil;
 
+	/** Друзья в том же мире (для мини-карты и меток на экране). */
+	public record FriendPos(String name, String dim, double x, double y, double z) {}
+	private static List<FriendPos> friendPositions = List.of();
+	private static long lastPosSync;
+	private static boolean posSyncing;
+	private static boolean posPublished;
+	/** Метки, которые прислали, пока ты был не в мире. */
+	private static final List<String[]> pendingWaypoints = new ArrayList<>();
+
+	public static List<FriendPos> friendPositions() { return friendPositions; }
+
+	public static final String WP_PREFIX = "WP|";
+
+	/** Текст метки для показа в чате (или null, если это обычное сообщение). */
+	public static String waypointText(String body) {
+		String[] w = parseWaypoint(body);
+		if (w == null) return null;
+		return "◆ Метка «" + w[0] + "»: " + w[1] + " " + w[2] + " " + w[3] + dimName(w[4]);
+	}
+
+	private static String dimName(String dim) {
+		if (dim.endsWith("the_nether")) return " (Незер)";
+		if (dim.endsWith("the_end")) return " (Энд)";
+		return "";
+	}
+
+	private static String[] parseWaypoint(String body) {
+		if (body == null || !body.startsWith(WP_PREFIX)) return null;
+		String[] p = body.substring(WP_PREFIX.length()).split("\\|", -1);
+		if (p.length < 5) return null;
+		try {
+			Integer.parseInt(p[1]); Integer.parseInt(p[2]); Integer.parseInt(p[3]);
+		} catch (NumberFormatException e) {
+			return null;
+		}
+		return p;
+	}
+
+	/** Отправить метку другу. */
+	public static void sendWaypoint(String to, com.v1n41k.v1ntools.waypoint.WaypointStore.Waypoint w, Consumer<String> onError) {
+		String name = w.name.replace("|", "/");
+		if (name.length() > 40) name = name.substring(0, 40);
+		send(to, WP_PREFIX + name + "|" + w.x + "|" + w.y + "|" + w.z + "|" + w.dim, onError);
+	}
+
+	private static void receiveWaypoint(String from, String[] w) {
+		pendingWaypoints.add(new String[]{from, w[0], w[1], w[2], w[3], w[4]});
+		showToast("◆ " + from + " прислал метку «" + w[0] + "»");
+		play(MSG_SOUND, 1.2f);
+	}
+
 	private SocialService() {}
 
 	// ======================================================================== геттеры для интерфейса
@@ -133,6 +184,67 @@ public final class SocialService {
 		if (session != null && session.peerHungUp()) {
 			endLocal("Звонок завершён");
 		}
+
+		// присланные метки — добавляем в текущий мир
+		if (mc.world != null && !pendingWaypoints.isEmpty()) {
+			for (String[] w : pendingWaypoints) {
+				var added = com.v1n41k.v1ntools.waypoint.WaypointStore.add(mc, w[1] + " (от " + w[0] + ")",
+						Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4]));
+				added.dim = w[5];
+				com.v1n41k.v1ntools.waypoint.WaypointStore.save();
+				if (mc.player != null) mc.inGameHud.getChatHud().addMessage(net.minecraft.text.Text.literal(
+						"◆ " + w[0] + " прислал метку «" + w[1] + "»: " + w[2] + " " + w[3] + " " + w[4] + " — добавлена в метки")
+						.formatted(net.minecraft.util.Formatting.AQUA));
+			}
+			pendingWaypoints.clear();
+		}
+
+		// позиции друзей в том же мире
+		if (!posSyncing && now - lastPosSync > 2000) syncPositions(mc);
+	}
+
+	/** Ключ мира, общий для тебя и друга: адрес сервера или «lan:порт» для игры по локальной сети. */
+	private static String sharedWorldKey(MinecraftClient mc) {
+		if (mc.world == null) return null;
+		var server = mc.getServer();
+		if (server != null) return server.isRemote() ? "lan:" + server.getServerPort() : null;
+		var info = mc.getCurrentServerEntry();
+		if (info == null || info.address == null) return null;
+		String addr = info.address.toLowerCase(Locale.ROOT).trim();
+		String host = addr, port = "25565";
+		int c = addr.lastIndexOf(':');
+		if (c > 0 && addr.indexOf(':') == c) { host = addr.substring(0, c); port = addr.substring(c + 1); }
+		boolean local = host.equals("localhost") || host.startsWith("127.") || host.startsWith("10.") || host.startsWith("192.168.")
+				|| host.matches("172\\.(1[6-9]|2\\d|3[01])\\..*");
+		return local ? "lan:" + port : addr;
+	}
+
+	private static void syncPositions(MinecraftClient mc) {
+		lastPosSync = System.currentTimeMillis();
+		String world = Config.INSTANCE.friendsMap.enabled && !friends.isEmpty() ? sharedWorldKey(mc) : null;
+		if (world == null && !posPublished) { friendPositions = List.of(); return; }
+		posSyncing = true;
+		posPublished = world != null;
+		JsonObject a = new JsonObject();
+		if (world != null) a.addProperty("p_world", world); else a.add("p_world", com.google.gson.JsonNull.INSTANCE);
+		a.addProperty("p_dim", com.v1n41k.v1ntools.waypoint.WaypointStore.dim(mc));
+		a.addProperty("p_x", mc.player != null ? mc.player.getX() : 0);
+		a.addProperty("p_y", mc.player != null ? mc.player.getY() : 0);
+		a.addProperty("p_z", mc.player != null ? mc.player.getZ() : 0);
+		rpc("v1n_sync_pos", a).whenComplete((body, ex) -> mc.execute(() -> {
+			posSyncing = false;
+			if (ex != null) return;
+			try {
+				List<FriendPos> l = new ArrayList<>();
+				for (JsonElement e : JsonParser.parseString(body).getAsJsonArray()) {
+					JsonObject o = e.getAsJsonObject();
+					l.add(new FriendPos(o.get("name").getAsString(), o.get("dim").getAsString(),
+							o.get("x").getAsDouble(), o.get("y").getAsDouble(), o.get("z").getAsDouble()));
+				}
+				friendPositions = l;
+			} catch (Exception ignored) {
+			}
+		}));
 	}
 
 	public static void pollNow() {
@@ -192,6 +304,12 @@ public final class SocialService {
 			String other = msg.from().equals(me) ? msg.to() : msg.from();
 			chats.computeIfAbsent(other, k -> new ArrayList<>()).add(msg);
 			boolean visible = screenOpen && other.equals(openChat);
+			String[] wp = parseWaypoint(msg.body());
+			if (wp != null && !msg.from().equals(me) && !first) {
+				receiveWaypoint(other, wp);
+				if (!visible) unread.merge(other, 1, Integer::sum);
+				continue;
+			}
 			if (!msg.from().equals(me) && !visible && !first) {
 				unread.merge(other, 1, Integer::sum);
 				if (Config.INSTANCE.social.notify) {

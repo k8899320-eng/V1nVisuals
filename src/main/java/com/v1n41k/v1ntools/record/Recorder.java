@@ -262,12 +262,18 @@ public final class Recorder {
 					"-i", "pipe:0"));
 			List<String> audio = Config.INSTANCE.rec.audio && !audioBroken ? AudioSource.inputArgs() : List.of();
 			audioNote = !Config.INSTANCE.rec.audio ? "Звук выключен" : audioBroken ? "Звук: устройство не работает" : AudioSource.note();
-			usedAudio = !audio.isEmpty();
 			cmd.addAll(audio);
-			cmd.addAll(List.of("-map", "0:v"));
+			usedAudio = !audio.isEmpty();
+			// водяной знак «V1nVisuals» — вшивается в само видео (на экране его нет)
+			Path wm = Config.INSTANCE.rec.watermark ? Watermark.make(dir, h) : null;
+			int wmIndex = audio.isEmpty() ? 1 : 2;
+			if (wm != null) cmd.addAll(List.of("-i", wm.toString()));
+			String vchain = "[0:v]crop=trunc(iw/2)*2:trunc(ih/2)*2[base]";
+			if (wm != null) vchain += ";[" + wmIndex + ":v]format=rgba[wm];[base][wm]overlay=W-w-H*0.025:H-h-H*0.025[v]";
+			else vchain = "[0:v]crop=trunc(iw/2)*2:trunc(ih/2)*2[v]";
+			cmd.addAll(List.of("-filter_complex", vchain, "-map", "[v]"));
 			if (!audio.isEmpty()) cmd.addAll(List.of("-map", "1:a"));
 			cmd.addAll(List.of(
-					"-vf", "crop=trunc(iw/2)*2:trunc(ih/2)*2",
 					"-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-crf", "23",
 					"-pix_fmt", "yuv420p", "-g", String.valueOf(fps * SEGMENT_SECONDS),
 					"-keyint_min", String.valueOf(fps * SEGMENT_SECONDS), "-sc_threshold", "0",

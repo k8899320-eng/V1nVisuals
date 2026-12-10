@@ -272,7 +272,9 @@ public class FriendsScreen extends Screen {
 		List<List<Line>> blocks = new ArrayList<>();
 		for (SocialService.Message m : msgs) {
 			boolean mine = m.from().equals(me);
-			List<OrderedText> wrapped = textRenderer.wrapLines(Text.literal(m.body()), maxW - 12);
+			String wpText = SocialService.waypointText(m.body());
+			List<OrderedText> wrapped = textRenderer.wrapLines(
+					wpText != null ? Text.literal(wpText).withColor(0x7FE0FF) : Text.literal(m.body()), maxW - 12);
 			int bw = 0;
 			for (OrderedText t : wrapped) bw = Math.max(bw, textRenderer.getWidth(t));
 			String time = TIME.format(Instant.ofEpochSecond(m.at()));

@@ -21,5 +21,6 @@ public class GameRendererRecordMixin {
 	@Inject(method = "render", at = @At("TAIL"), require = 0)
 	private void v1ntools$captureFrame(RenderTickCounter tickCounter, boolean tick, CallbackInfo ci) {
 		Recorder.onFrame(MinecraftClient.getInstance());
+		com.v1n41k.v1ntools.record.CleanShot.onFrameEnd(MinecraftClient.getInstance());
 	}
 }

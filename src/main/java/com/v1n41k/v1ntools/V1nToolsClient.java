@@ -63,6 +63,8 @@ public class V1nToolsClient implements ClientModInitializer {
 				"key.v1ntools.creeper_save", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Y, category));
 		SocialModule.DECLINE_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 				"key.v1ntools.call_decline", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, category));
+		com.v1n41k.v1ntools.record.CleanShot.KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+				"key.v1ntools.clean_shot", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F12, category));
 		ElytraSwapModule.KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 				"key.v1ntools.elytra_swap", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_R, category));
 		CinemaModule.KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -98,7 +100,9 @@ public class V1nToolsClient implements ClientModInitializer {
 		Modules.KILL_FX.register();
 		Modules.TRAJ.register();
 		Modules.QUICK_CHEST.register();
-		HudEditor.register(List.of(Modules.EFFECTS, Modules.COMBO, Modules.HELD, Modules.INVENTORY, Modules.ARMOR_HUD, Modules.LOOK));
+		Modules.HIT_FX.register();
+		Modules.MENU_ANIM.register();
+		HudEditor.register(List.of(Modules.CLOCK, Modules.EFFECTS, Modules.COMBO, Modules.HELD, Modules.INVENTORY, Modules.ARMOR_HUD, Modules.LOOK));
 		registerPacks();
 
 		HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS,
@@ -118,7 +122,11 @@ public class V1nToolsClient implements ClientModInitializer {
 					Modules.INVENTORY.renderHud(ctx, edit);
 					Modules.COMBO.renderHud(ctx, edit);
 					Modules.LOOK.renderLookAt(ctx, edit);
+					Modules.CLOCK.renderHud(ctx, edit);
+					Modules.DURABILITY.renderHud(ctx);
 				});
+		HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS,
+				Identifier.of(MOD_ID, "damage_numbers"), (ctx, tick) -> Modules.DAMAGE.render(ctx, tick));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.CHAT,
 				Identifier.of(MOD_ID, "record_social"), (ctx, tick) -> {
 					if (hud()) return;

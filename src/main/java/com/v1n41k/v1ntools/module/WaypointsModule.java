@@ -61,6 +61,14 @@ public class WaypointsModule extends Module {
 		if (!isEnabled() || mc.world == null) return out;
 		String dim = WaypointStore.dim(mc);
 		for (Waypoint w : WaypointStore.all(mc)) if (w.visible && dim.equals(w.dim)) out.add(w);
+		// друзья V1nVisuals в этом же мире — зелёные метки «★ ник»
+		if (Config.INSTANCE.friendsMap.enabled) {
+			for (var f : com.v1n41k.v1ntools.social.SocialService.friendPositions()) {
+				if (!dim.equals(f.dim())) continue;
+				out.add(new Waypoint("★ " + f.name(), net.minecraft.util.math.MathHelper.floor(f.x()),
+						net.minecraft.util.math.MathHelper.floor(f.y()), net.minecraft.util.math.MathHelper.floor(f.z()), f.dim(), 0xFF62E3A0));
+			}
+		}
 		return out;
 	}
 

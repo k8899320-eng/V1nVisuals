@@ -75,9 +75,11 @@ public class WaypointsScreen extends Screen {
 			Render2D.rect(ctx, x + 6, y + 6, 7, 7, 3, w.color);
 			String dist = p != null && w.dim.equals(WaypointStore.dim(client))
 					? "  " + Math.round(Math.sqrt(p.squaredDistanceTo(w.x + 0.5, w.y, w.z + 0.5))) + " м" : "  (другое измерение)";
-			String text = textRenderer.trimToWidth(w.name + "  " + w.x + " " + w.y + " " + w.z + dist, W - 150);
+			String text = textRenderer.trimToWidth(w.name + "  " + w.x + " " + w.y + " " + w.z + dist, W - 172);
 			ctx.drawText(textRenderer, text, x + 18, y + 6, w.visible ? 0xFFF1F1F4 : 0xFF6C6C78, false);
 			final Waypoint fw = w;
+			button(ctx, "→", x + W - 150, y + 1, 20, ROW - 5, () ->
+					client.setScreen(new com.v1n41k.v1ntools.social.FriendPickScreen(this, fw)));
 			button(ctx, "✎", x + W - 128, y + 1, 20, ROW - 5, () -> { renaming = fw; nameField.setText(fw.name); });
 			button(ctx, "Цвет", x + W - 104, y + 1, 34, ROW - 5, () -> {
 				int idx = 0;

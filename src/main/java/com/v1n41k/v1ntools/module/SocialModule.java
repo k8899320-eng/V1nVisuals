@@ -23,6 +23,7 @@ public class SocialModule extends Module {
 					MinecraftClient mc = MinecraftClient.getInstance();
 					mc.setScreen(new FriendsScreen(mc.currentScreen));
 				}),
+				new Setting.Toggle("Друзья на мини-карте и метками", () -> Config.INSTANCE.friendsMap.enabled, v -> Config.INSTANCE.friendsMap.enabled = v),
 				new Setting.Toggle("Уведомления на экране", () -> c().notify, v -> c().notify = v),
 				new Setting.Toggle("Звуки", () -> c().sounds, v -> c().sounds = v),
 				new Setting.Slider("Громкость собеседника", 0, 200, 10, () -> c().callVolume, v -> c().callVolume = v, v -> v + "%"),
