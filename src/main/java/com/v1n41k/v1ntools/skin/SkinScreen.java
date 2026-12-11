@@ -138,13 +138,19 @@ public class SkinScreen extends Screen {
 	}
 
 	/** Свой персонаж со всей косметикой; крутится мышью. */
+	@SuppressWarnings({"rawtypes", "unchecked"})
 	private void drawPreview(DrawContext ctx, float fit, float cx, float cy) {
 		if (client.player == null) return;
 		if (!spinning) spin += 0.15f;
 		int x1 = Math.round(cx + (pvX + 2 - cx) * fit), y1 = Math.round(cy + (pvY + 2 - cy) * fit);
 		int x2 = Math.round(cx + (pvX + PW - 2 - cx) * fit), y2 = Math.round(cy + (pvY + PH - 30 - cy) * fit);
 		var e = client.player;
-		var st = net.minecraft.client.gui.screen.ingame.InventoryScreen.drawEntity(e);
+		net.minecraft.client.render.entity.EntityRenderer r = (net.minecraft.client.render.entity.EntityRenderer) client.getEntityRenderDispatcher().getRenderer(e);
+		net.minecraft.client.render.entity.state.EntityRenderState st =
+				(net.minecraft.client.render.entity.state.EntityRenderState) r.getAndUpdateRenderState(e, 1f);
+		st.light = 0xF000F0;
+		st.shadowPieces.clear();
+		st.outlineColor = 0;
 		if (st instanceof net.minecraft.client.render.entity.state.LivingEntityRenderState ls) {
 			ls.bodyYaw = 180f + spin;
 			ls.relativeHeadYaw = 0f;
