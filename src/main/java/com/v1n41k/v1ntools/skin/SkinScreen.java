@@ -19,7 +19,12 @@ import java.util.stream.Stream;
 
 /** Меню «Скины и косметика»: выбрать скин с Minecraft Inside, плащ, модель рук. */
 public class SkinScreen extends Screen {
-	private static final int ACCENT = 0xFF8A9BEA, TEXT = 0xFFF1F1F4, DIM = 0xFF8C8C9A;
+	private static final int ACCENT = 0xFFF2A541, TEXT = 0xFFF3EDE4, DIM = 0xFF9C8F82;
+	private static final int BG = 0xF2181412, LINE = 0xFF3A322B, BOX = 0xFF201B17, HOVER = 0xFF2B241E;
+	private static final int PW = 150, PH = 312;
+	private float spin = 20f;
+	private boolean spinning;
+	private int pvX, pvY;
 	private static final int W = 300, BTN_H = 22;
 	private static final String INSIDE_URL = "https://minecraft-inside.ru/skins/";
 
@@ -46,7 +51,7 @@ public class SkinScreen extends Screen {
 	public void render(DrawContext ctx, int mx, int my, float delta) {
 		super.render(ctx, mx, my, delta);
 		// на маленьком окне всё окошко уменьшается целиком, чтобы ничего не обрезалось
-		float fit = Math.min(1f, Math.min((height - 16) / 360f, (width - 16) / (float) (W + 28)));
+		float fit = Math.min(1f, Math.min((height - 16) / 344f, (width - 16) / (float) (W + 28 + PW + 10)));
 		float cxw = width / 2f, cyw = height / 2f;
 		mouseX = Math.round(cxw + (mx - cxw) / fit);
 		mouseY = Math.round(cyw + (my - cyw) / fit);
@@ -57,8 +62,18 @@ public class SkinScreen extends Screen {
 		pose.translate(cxw, cyw);
 		pose.scale(fit, fit);
 		pose.translate(-cxw, -cyw);
-		int x = (width - W) / 2, y = Math.round(cyw - 170 + 14);
-		Render2D.outline(ctx, x - 14, y - 14, W + 28, 340, 8, 0x22FFFFFF, 0xF0121217);
+		int x = (width - W - PW - 10) / 2, y = Math.round(cyw - 170 + 14);
+		ctx.fill(x - 14, y - 14, x + W + 14 + PW + 10, y + 326, BG);
+		frame(ctx, x - 14, y - 14, W + 28 + PW + 10, 340, LINE);
+		// окно предпросмотра справа
+		pvX = x + W + 14;
+		pvY = y - 4;
+		ctx.fill(pvX, pvY, pvX + PW, pvY + PH, BOX);
+		frame(ctx, pvX, pvY, PW, PH, LINE);
+		String hint = client.player == null ? "Зайди в мир, чтобы" : "Зажми и тяни мышью,";
+		String hint2 = client.player == null ? "увидеть себя" : "чтобы покрутить";
+		ctx.drawText(textRenderer, hint, pvX + (PW - textRenderer.getWidth(hint)) / 2, pvY + PH - 24, DIM, false);
+		ctx.drawText(textRenderer, hint2, pvX + (PW - textRenderer.getWidth(hint2)) / 2, pvY + PH - 13, DIM, false);
 
 		ctx.drawText(textRenderer, "Скины и косметика", x, y, TEXT, false);
 		ctx.drawText(textRenderer, "Ник: " + SkinService.username() + "  ·  видят игроки с V1nVisuals", x, y + 12, DIM, false);
@@ -101,8 +116,9 @@ public class SkinScreen extends Screen {
 
 		for (Btn b : buttons) {
 			boolean hover = b.enabled() && Render2D.inside(mx, my, b.x(), b.y(), b.w(), BTN_H);
-			int bg = b.label().startsWith("3.") ? (hover ? 0xFF3A4170 : 0xFF2C3156) : (hover ? 0xFF2C2C38 : 0xFF1E1E26);
-			Render2D.rect(ctx, b.x(), b.y(), b.w(), BTN_H, 5, bg);
+			boolean main = b.label().startsWith("3.");
+			ctx.fill(b.x(), b.y(), b.x() + b.w(), b.y() + BTN_H, hover ? HOVER : BOX);
+			frame(ctx, b.x(), b.y(), b.w(), BTN_H, main ? ACCENT : hover ? 0xFF8C5A1E : LINE);
 			int tw = textRenderer.getWidth(b.label());
 			ctx.drawText(textRenderer, b.label(), b.x() + (b.w() - tw) / 2, b.y() + 7, b.enabled() ? TEXT : DIM, false);
 		}
@@ -111,6 +127,52 @@ public class SkinScreen extends Screen {
 			by += 10;
 		}
 		pose.popMatrix();
+		drawPreview(ctx, fit, cxw, cyw);
+	}
+
+	private static void frame(DrawContext ctx, int x, int y, int w, int h, int c) {
+		ctx.fill(x, y, x + w, y + 1, c);
+		ctx.fill(x, y + h - 1, x + w, y + h, c);
+		ctx.fill(x, y, x + 1, y + h, c);
+		ctx.fill(x + w - 1, y, x + w, y + h, c);
+	}
+
+	/** Свой персонаж со всей косметикой; крутится мышью. */
+	private void drawPreview(DrawContext ctx, float fit, float cx, float cy) {
+		if (client.player == null) return;
+		if (!spinning) spin += 0.15f;
+		int x1 = Math.round(cx + (pvX + 2 - cx) * fit), y1 = Math.round(cy + (pvY + 2 - cy) * fit);
+		int x2 = Math.round(cx + (pvX + PW - 2 - cx) * fit), y2 = Math.round(cy + (pvY + PH - 30 - cy) * fit);
+		var e = client.player;
+		var st = net.minecraft.client.gui.screen.ingame.InventoryScreen.drawEntity(e);
+		if (st instanceof net.minecraft.client.render.entity.state.LivingEntityRenderState ls) {
+			ls.bodyYaw = 180f + spin;
+			ls.relativeHeadYaw = 0f;
+			ls.pitch = 0f;
+			ls.width /= ls.baseScale;
+			ls.height /= ls.baseScale;
+			ls.baseScale = 1f;
+		}
+		org.joml.Quaternionf rot = new org.joml.Quaternionf().rotateZ((float) Math.PI);
+		org.joml.Quaternionf cam = new org.joml.Quaternionf().rotateX((float) Math.toRadians(-10));
+		rot.mul(cam);
+		org.joml.Vector3f tr = new org.joml.Vector3f(0f, st.height / 2f + 0.0625f, 0f);
+		ctx.addEntity(st, 82f * fit, tr, rot, cam, x1, y1, x2, y2);
+	}
+
+	@Override
+	public boolean mouseDragged(Click click, double dx, double dy) {
+		if (spinning) {
+			spin -= (float) dx * 1.6f;
+			return true;
+		}
+		return super.mouseDragged(click, dx, dy);
+	}
+
+	@Override
+	public boolean mouseReleased(Click click) {
+		spinning = false;
+		return super.mouseReleased(click);
 	}
 
 	private void cosBtn(String title, List<Cosmetics.Item> list, java.util.function.Supplier<String> get,
@@ -136,6 +198,10 @@ public class SkinScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(Click click, boolean doubled) {
+		if (click.button() == 0 && client.player != null && Render2D.inside(mouseX, mouseY, pvX, pvY, PW, PH)) {
+			spinning = true;
+			return true;
+		}
 		if (click.button() == 0 || click.button() == 1) {
 			for (Btn b : new ArrayList<>(buttons)) {
 				if (b.enabled() && Render2D.inside(mouseX, mouseY, b.x(), b.y(), b.w(), BTN_H)) {

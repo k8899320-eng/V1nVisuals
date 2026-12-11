@@ -7,7 +7,7 @@ import java.util.List;
 /** Одна функция мода: имя, описание, вкл/выкл и список настроек. */
 public abstract class Module {
 	public enum Category {
-		VISUAL("Визуал"), UTIL("Утилиты"), HUD("HUD");
+		VISUAL("Визуалы"), UTIL("Утилиты"), HUD("HUD");
 
 		public final String title;
 		Category(String title) { this.title = title; }
