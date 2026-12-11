@@ -15,9 +15,7 @@ import net.minecraft.text.Text;
 import org.joml.Matrix3x2fStack;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Главное меню (клавиша Z): тёмное окно, категории слева, функции карточками.
@@ -25,22 +23,27 @@ import java.util.Map;
  */
 public class ClickGuiScreen extends Screen {
 	// --- размеры ---
-	private static final int W = 380, H = 244, SIDE = 104, R = 8;
-	private static final int CARD_H = 46, GAP = 6;
+	private static final int W = 400, H = 250, SIDE = 112;
+	private static final int CARD_H = 40, GAP = 4;
 
-	// --- цвета (ARGB) ---
-	private static final int BG = 0xF0121217;
-	private static final int SIDEBAR = 0xFF0D0D11;
-	private static final int BORDER = 0x22FFFFFF;
-	private static final int CARD = 0xFF1A1A21;
-	private static final int CARD_HOVER = 0xFF202029;
-	private static final int ACCENT = 0xFF8A9BEA;
-	private static final int TEXT = 0xFFF1F1F4;
-	private static final int TEXT_DIM = 0xFF8C8C9A;
-	private static final int TEXT_FAINT = 0xFF5C5C68;
-	private static final int TRACK_OFF = 0xFF34343F;
-	private static final int BUTTON = 0xFF23232C;
-	private static final int BUTTON_HOVER = 0xFF2C2C38;
+	// --- цвета в стиле окон Minecraft ---
+	private static final int PANEL = 0xFFC6C6C6;
+	private static final int LIGHT = 0xFFFFFFFF;
+	private static final int SHADOW = 0xFF555555;
+	private static final int EDGE = 0xFF000000;
+	private static final int SLOT = 0xFF8B8B8B;
+	private static final int SLOT_DARK = 0xFF373737;
+	private static final int TEXT = 0xFF404040;
+	private static final int TEXT_DIM = 0xFF707070;
+	private static final int ON = 0xFF55C83A;
+	private static final int OFF = 0xFF6E6E6E;
+
+	private static final net.minecraft.util.Identifier BTN = net.minecraft.util.Identifier.ofVanilla("widget/button");
+	private static final net.minecraft.util.Identifier BTN_HOVER = net.minecraft.util.Identifier.ofVanilla("widget/button_highlighted");
+	private static final net.minecraft.util.Identifier BTN_OFF = net.minecraft.util.Identifier.ofVanilla("widget/button_disabled");
+	private static final net.minecraft.util.Identifier SLIDER = net.minecraft.util.Identifier.ofVanilla("widget/slider");
+	private static final net.minecraft.util.Identifier SLIDER_HANDLE = net.minecraft.util.Identifier.ofVanilla("widget/slider_handle");
+	private static final net.minecraft.util.Identifier SLIDER_HANDLE_HOVER = net.minecraft.util.Identifier.ofVanilla("widget/slider_handle_highlighted");
 
 	private static final Module.Category[] CATS = {null, Module.Category.VISUAL, Module.Category.UTIL, Module.Category.HUD};
 
@@ -48,13 +51,6 @@ public class ClickGuiScreen extends Screen {
 	private Module.Category category = null;
 	private Module opened = null;
 
-	private final long openStart = System.nanoTime();
-	private long closeStart = -1;
-	private long viewStart = System.nanoTime();
-	private int viewDir = 1;
-	private long lastFrame = System.nanoTime();
-
-	private final Map<Object, Float> anim = new HashMap<>();
 	private int mouseX, mouseY;
 
 	private Setting.Slider dragging;
@@ -67,11 +63,10 @@ public class ClickGuiScreen extends Screen {
 	private enum Kind { BIND, LINK, CATEGORY, CARD, BACK, HEADER_TOGGLE, TOGGLE, SLIDER, ACTION, CHOICE }
 	private final List<Hit> hits = new ArrayList<>();
 
-	private float alpha = 1f;
 	private float fit = 1f;
 
 	// прокрутка содержимого
-	private float scroll, scrollTarget, maxScroll;
+	private float scroll, maxScroll;
 	private int viewTop, viewBottom;
 
 	public ClickGuiScreen() {
@@ -89,134 +84,84 @@ public class ClickGuiScreen extends Screen {
 		this.mouseX = Math.round(cxw + (mx - cxw) / fit);
 		this.mouseY = Math.round(cyw + (my - cyw) / fit);
 
-		long now = System.nanoTime();
-		float dt = Math.min(0.1f, (now - lastFrame) / 1e9f);
-		lastFrame = now;
-
-		float open = Render2D.easeOut((now - openStart) / 180e6f);
-		if (closeStart >= 0) {
-			float c = (now - closeStart) / 130e6f;
-			open = Math.min(open, 1f - Render2D.easeOut(c));
-			if (c >= 1f) {
-				client.setScreen(null);
-				return;
-			}
-		}
-		alpha = open;
-		if (alpha < 0.02f) return;
-
 		int wx = (width - W) / 2, wy = (height - H) / 2;
-		float scale = (0.94f + 0.06f * open) * fit;
 
 		Matrix3x2fStack m = ctx.getMatrices();
 		m.pushMatrix();
 		m.translate(wx + W / 2f, wy + H / 2f);
-		m.scale(scale, scale);
+		m.scale(fit, fit);
 		m.translate(-(wx + W / 2f), -(wy + H / 2f));
 
 		hits.clear();
 
-		// окно
-		Render2D.outline(ctx, wx, wy, W, H, R, c(BORDER), c(BG));
-		// сайдбар
-		Render2D.rect(ctx, wx + 1, wy + 1, SIDE, H - 2, R - 1, c(SIDEBAR));
-		ctx.fill(wx + SIDE - 6, wy + 1, wx + SIDE + 1, wy + H - 1, c(SIDEBAR));
-		ctx.fill(wx + SIDE + 1, wy + 1, wx + SIDE + 2, wy + H - 1, c(BORDER));
+		panel(ctx, wx, wy, W, H);
+		// разделитель между списком разделов и содержимым
+		ctx.fill(wx + SIDE, wy + 6, wx + SIDE + 1, wy + H - 6, SHADOW);
+		ctx.fill(wx + SIDE + 1, wy + 6, wx + SIDE + 2, wy + H - 6, LIGHT);
 
-		drawSidebar(ctx, wx, wy, dt);
+		drawSidebar(ctx, wx, wy);
 
-		// содержимое с анимацией смены вида
-		float view = Render2D.easeOut((now - viewStart) / 160e6f);
-		float savedAlpha = alpha;
-		alpha *= view;
-		int shift = Math.round((1f - view) * 10f * viewDir);
-
-		int cx = wx + SIDE + 14 + shift, cy = wy + 12;
-		int cw = W - SIDE - 28;
-		scroll += (scrollTarget - scroll) * Math.min(1f, dt * 16f);
-		viewTop = wy + 8;
-		viewBottom = wy + H - 8;
-		ctx.enableScissor(wx + SIDE + 2, viewTop, wx + W - 2, viewBottom);
+		int cx = wx + SIDE + 10, cy = wy + 10;
+		int cw = W - SIDE - 24;
+		viewTop = wy + 6;
+		viewBottom = wy + H - 6;
+		ctx.enableScissor(wx + SIDE + 2, viewTop, wx + W - 4, viewBottom);
 		int contentBottom = opened == null
-				? drawGrid(ctx, cx, cy - Math.round(scroll), cw, dt)
-				: drawSettings(ctx, cx, cy - Math.round(scroll), cw, dt);
+				? drawGrid(ctx, cx, cy - Math.round(scroll), cw)
+				: drawSettings(ctx, cx, cy - Math.round(scroll), cw);
 		ctx.disableScissor();
 		maxScroll = Math.max(0, contentBottom + Math.round(scroll) - viewBottom + 6);
+		scroll = Math.min(scroll, maxScroll);
 		if (maxScroll > 0) {
-			// полоска прокрутки
 			float trackH = viewBottom - viewTop;
-			float barH = Math.max(16, trackH * trackH / (trackH + maxScroll));
-			float barY = viewTop + (trackH - barH) * (scroll / maxScroll);
-			Render2D.rect(ctx, wx + W - 6, barY, 3, barH, 1, c(0x50FFFFFF));
+			int barH = Math.round(Math.max(16, trackH * trackH / (trackH + maxScroll)));
+			int barY = Math.round(viewTop + (trackH - barH) * (scroll / maxScroll));
+			ctx.fill(wx + W - 9, viewTop, wx + W - 4, viewBottom, SLOT_DARK);
+			raised(ctx, wx + W - 9, barY, 5, barH, PANEL);
 		}
-		alpha = savedAlpha;
 
 		m.popMatrix();
 
 		if (dragging != null) applySlider(mouseX);
 	}
 
-	private void drawSidebar(DrawContext ctx, int wx, int wy, float dt) {
-		TextRenderer tr = textRenderer;
-		int x = wx + 14;
-		text(ctx, "V1n", x, wy + 14, TEXT);
-		text(ctx, "Visuals", x + tr.getWidth("V1n"), wy + 14, ACCENT);
-		text(ctx, "by V1n41k", x, wy + 26, TEXT_FAINT);
-		ctx.fill(wx + 10, wy + 42, wx + SIDE - 10, wy + 43, c(BORDER));
+	private void drawSidebar(DrawContext ctx, int wx, int wy) {
+		int x = wx + 10;
+		text(ctx, "V1nVisuals", x, wy + 10, TEXT);
+		text(ctx, "мод от V1n41k", x, wy + 21, TEXT_DIM);
 
-		int y = wy + 52;
+		int y = wy + 38;
+		int bw = SIDE - 18;
 		for (Module.Category cat : CATS) {
-			boolean sel = cat == category;
-			float bx = wx + 8, bw = SIDE - 16, bh = 20;
-			boolean hover = Render2D.inside(mouseX, mouseY, bx, y, bw, bh);
-			float a = animate("cat:" + cat, sel ? 1f : 0f, dt, 16f);
-
-			if (a > 0.01f) {
-				Render2D.rect(ctx, bx, y, bw, bh, 5, c(Render2D.fade(0xFF1D1D26, a)));
-				Render2D.rect(ctx, bx, y + 5, 2, 10, 1, c(Render2D.fade(ACCENT, a)));
-			} else if (hover) {
-				Render2D.rect(ctx, bx, y, bw, bh, 5, c(0xFF16161C));
-			}
-			String name = cat == null ? "Все" : cat.title;
-			text(ctx, name, (int) bx + 10, y + 6, sel ? TEXT : hover ? 0xFFBDBDC8 : TEXT_DIM);
-			hits.add(new Hit(cat == null ? "ALL" : cat, bx, y, bw, bh, Kind.CATEGORY));
-			y += 23;
+			boolean sel = cat == category && opened == null;
+			String name = cat == null ? "Все функции" : cat.title;
+			button(ctx, name, x - 2, y, bw, 20, true, sel);
+			hits.add(new Hit(cat == null ? "ALL" : cat, x - 2, y, bw, 20, Kind.CATEGORY));
+			y += 22;
 		}
 
-		// отдельные экраны: друзья и записи
-		ctx.fill(wx + 10, y + 2, wx + SIDE - 10, y + 3, c(BORDER));
-		y += 8;
+		y += 6;
 		int unread = com.v1n41k.v1ntools.social.SocialService.totalUnread()
 				+ com.v1n41k.v1ntools.social.SocialService.incoming().size();
-		String[] names = {"Друзья и чат", "Записи"};
+		String friends = unread > 0 ? "Друзья (" + (unread > 9 ? "9+" : unread) + ")" : "Друзья и чат";
+		String rec = com.v1n41k.v1ntools.record.Recorder.isRecording() ? "Записи (идёт)" : "Записи";
+		String[] names = {friends, rec};
 		Runnable[] actions = {
 				() -> client.setScreen(new com.v1n41k.v1ntools.social.FriendsScreen(this)),
 				() -> client.setScreen(new com.v1n41k.v1ntools.record.RecordingsScreen(this))};
 		for (int i = 0; i < names.length; i++) {
-			float bx = wx + 8, bw = SIDE - 16, bh = 20;
-			boolean hover = Render2D.inside(mouseX, mouseY, bx, y, bw, bh);
-			if (hover) Render2D.rect(ctx, bx, y, bw, bh, 5, c(0xFF16161C));
-			text(ctx, names[i], (int) bx + 10, y + 6, hover ? 0xFFBDBDC8 : TEXT_DIM);
-			if (i == 0 && unread > 0) {
-				String u = unread > 9 ? "9+" : String.valueOf(unread);
-				int uw = textRenderer.getWidth(u) + 6;
-				Render2D.rect(ctx, bx + bw - uw - 4, y + 5, uw, 10, 5, c(ACCENT));
-				text(ctx, u, (int) (bx + bw - uw - 1), y + 6, 0xFF0A0B10);
-			}
-			if (i == 1 && com.v1n41k.v1ntools.record.Recorder.isRecording()) {
-				Render2D.rect(ctx, bx + bw - 10, y + 7, 6, 6, 3, c(0xFFFF4040));
-			}
-			hits.add(new Hit(actions[i], bx, y, bw, bh, Kind.LINK));
-			y += 23;
+			button(ctx, names[i], x - 2, y, bw, 20, true, false);
+			hits.add(new Hit(actions[i], x - 2, y, bw, 20, Kind.LINK));
+			y += 22;
 		}
-		text(ctx, "Z — закрыть", wx + 14, wy + H - 16, TEXT_FAINT);
+		text(ctx, "Z — закрыть", x, wy + H - 16, TEXT_DIM);
 	}
 
-	private int drawGrid(DrawContext ctx, int cx, int cy, int cw, float dt) {
+	private int drawGrid(DrawContext ctx, int cx, int cy, int cw) {
 		String title = category == null ? "Все функции" : category.title;
-		text(ctx, title, cx, cy + 3, TEXT);
-		String hint = "ЛКМ — вкл   ПКМ — настройки";
-		text(ctx, hint, cx + cw - textRenderer.getWidth(hint), cy + 3, TEXT_FAINT);
+		text(ctx, title, cx, cy + 2, TEXT);
+		String hint = "ПКМ — настройки";
+		text(ctx, hint, cx + cw - textRenderer.getWidth(hint), cy + 2, TEXT_DIM);
 
 		int cardW = (cw - GAP) / 2;
 		int i = 0;
@@ -224,118 +169,103 @@ public class ClickGuiScreen extends Screen {
 			if (category != null && mod.category != category) continue;
 			int col = i % 2, row = i / 2;
 			int x = cx + col * (cardW + GAP);
-			int y = cy + 20 + row * (CARD_H + GAP);
-			drawCard(ctx, mod, x, y, cardW, dt);
+			int y = cy + 16 + row * (CARD_H + GAP);
+			drawCard(ctx, mod, x, y, cardW);
 			i++;
 		}
-		if (i == 0) text(ctx, "Здесь пока пусто", cx, cy + 24, TEXT_DIM);
+		if (i == 0) text(ctx, "Здесь пока пусто", cx, cy + 20, TEXT_DIM);
 		int rows = (i + 1) / 2;
-		return cy + 20 + rows * (CARD_H + GAP);
+		return cy + 16 + rows * (CARD_H + GAP);
 	}
 
-	private void drawCard(DrawContext ctx, Module mod, int x, int y, int w, float dt) {
-		boolean hover = Render2D.inside(mouseX, mouseY, x, y, w, CARD_H);
-		float h = animate("hover:" + mod.name, hover ? 1f : 0f, dt, 18f);
-		float on = animate(mod, mod.isEnabled() ? 1f : 0f, dt, 14f);
+	private void drawCard(DrawContext ctx, Module mod, int x, int y, int w) {
+		boolean hover = Render2D.inside(mouseX, mouseY, x, y, w, CARD_H) && mouseY >= viewTop && mouseY <= viewBottom;
+		raised(ctx, x, y, w, CARD_H, hover ? 0xFFD6D6D6 : PANEL);
+		// иконка в «слоте», как в инвентаре
+		slot(ctx, x + 4, y + 4, 18);
+		ctx.drawItem(ModuleIcons.of(mod), x + 5, y + 5);
 
-		int fill = Render2D.mix(CARD, CARD_HOVER, h);
-		fill = Render2D.mix(fill, 0xFF22243A, on * 0.6f);
-		int border = Render2D.mix(0x14FFFFFF, Render2D.fade(ACCENT, 0.55f), on);
-		Render2D.outline(ctx, x, y, w, CARD_H, 6, c(border), c(fill));
-
-		text(ctx, mod.name, x + 10, y + 10, TEXT);
-		String desc = textRenderer.trimToWidth(mod.description, w - 20);
-		text(ctx, desc, x + 10, y + 26, TEXT_DIM);
-		pill(ctx, x + w - 32, y + 9, on);
+		int tx = x + 27;
+		text(ctx, textRenderer.trimToWidth(mod.name, w - 27 - 16), tx, y + 6, TEXT);
+		String desc = textRenderer.trimToWidth(mod.description, w - 31);
+		text(ctx, desc, tx, y + 18, TEXT_DIM);
+		lamp(ctx, x + w - 12, y + 5, mod.isEnabled());
+		text(ctx, mod.isEnabled() ? "вкл" : "выкл", x + 5, y + 28, mod.isEnabled() ? 0xFF2F7A1C : TEXT_DIM);
 
 		hits.add(new Hit(mod, x, y, w, CARD_H, Kind.CARD));
 	}
 
-	private int drawSettings(DrawContext ctx, int cx, int cy, int cw, float dt) {
+	private int drawSettings(DrawContext ctx, int cx, int cy, int cw) {
 		Module mod = opened;
 
-		// шапка: назад, имя, общий переключатель
-		boolean backHover = Render2D.inside(mouseX, mouseY, cx, cy, 16, 16);
-		Render2D.rect(ctx, cx, cy, 16, 16, 4, c(backHover ? BUTTON_HOVER : BUTTON));
-		text(ctx, "‹", cx + 6, cy + 4, TEXT);
-		hits.add(new Hit(null, cx, cy, 16, 16, Kind.BACK));
+		button(ctx, "<", cx, cy, 20, 20, true, false);
+		hits.add(new Hit(null, cx, cy, 20, 20, Kind.BACK));
+		slot(ctx, cx + 24, cy + 1, 18);
+		ctx.drawItem(ModuleIcons.of(mod), cx + 25, cy + 2);
+		text(ctx, mod.name, cx + 47, cy + 6, TEXT);
 
-		text(ctx, mod.name, cx + 24, cy + 4, TEXT);
-		float on = animate(mod, mod.isEnabled() ? 1f : 0f, dt, 14f);
-		pill(ctx, cx + cw - 22, cy + 2, on);
-		hits.add(new Hit(mod, cx + cw - 26, cy, 26, 16, Kind.HEADER_TOGGLE));
+		String state = mod.isEnabled() ? "Включено" : "Выключено";
+		int sw = 70;
+		button(ctx, state, cx + cw - sw, cy, sw, 20, true, false, mod.isEnabled() ? 0xFF7CFC5A : 0xFFE0E0E0);
+		hits.add(new Hit(mod, cx + cw - sw, cy, sw, 20, Kind.HEADER_TOGGLE));
 
-		text(ctx, textRenderer.trimToWidth(mod.description, cw), cx, cy + 22, TEXT_DIM);
-		int y = cy + 36;
+		int y = cy + 26;
+		for (String line : wrap(mod.description, cw)) {
+			text(ctx, line, cx, y, TEXT_DIM);
+			y += 10;
+		}
+		y += 3;
 
 		List<String> info = mod.infoLines();
 		if (!info.isEmpty()) {
-			int ih = 8 + info.size() * 11;
-			Render2D.rect(ctx, cx, y, cw, ih, 5, c(0xFF18181F));
+			int ih = 6 + info.size() * 10;
+			slot(ctx, cx, y, cw, ih);
 			for (int i = 0; i < info.size(); i++) {
-				text(ctx, textRenderer.trimToWidth(info.get(i), cw - 12), cx + 8, y + 5 + i * 11, i == 0 ? TEXT : TEXT_DIM);
+				ctx.drawText(textRenderer, textRenderer.trimToWidth(info.get(i), cw - 10), cx + 5, y + 4 + i * 10,
+						i == 0 ? 0xFFFFFFFF : 0xFFDADADA, true);
 			}
-			y += ih + 6;
+			y += ih + 5;
 		}
 
 		for (Setting s : mod.settings()) {
 			switch (s) {
 				case Setting.Toggle t -> {
-					boolean hover = Render2D.inside(mouseX, mouseY, cx - 4, y, cw + 8, 20);
-					if (hover) Render2D.rect(ctx, cx - 4, y, cw + 8, 20, 5, c(0xFF17171D));
-					text(ctx, t.label(), cx, y + 6, 0xFFD4D4DC);
-					pill(ctx, cx + cw - 22, y + 4, animate(t, t.get().get() ? 1f : 0f, dt, 14f));
-					hits.add(new Hit(t, cx - 4, y, cw + 8, 20, Kind.TOGGLE));
-					y += 21;
+					boolean v = t.get().get();
+					button(ctx, t.label() + ": " + (v ? "Вкл" : "Выкл"), cx, y, cw, 20, true, false);
+					hits.add(new Hit(t, cx, y, cw, 20, Kind.TOGGLE));
+					y += 22;
 				}
 				case Setting.Slider sl -> {
 					int v = sl.get().getAsInt();
-					text(ctx, sl.label(), cx, y + 4, 0xFFD4D4DC);
-					String val = sl.format().apply(v);
-					text(ctx, val, cx + cw - textRenderer.getWidth(val), y + 4, ACCENT);
-
-					float tx = cx, tw = cw, ty = y + 18;
 					float frac = (v - sl.min()) / (float) (sl.max() - sl.min());
-					Render2D.rect(ctx, tx, ty, tw, 4, 2, c(TRACK_OFF));
-					Render2D.rect(ctx, tx, ty, Math.max(4, tw * frac), 4, 2, c(ACCENT));
-					float kx = tx + tw * frac - 4;
-					boolean active = dragging == sl || Render2D.inside(mouseX, mouseY, kx - 2, ty - 5, 12, 14);
-					Render2D.rect(ctx, kx, ty - 2, 8, 8, 4, c(active ? 0xFFFFFFFF : 0xFFE6E6EE));
-					hits.add(new Hit(sl, tx - 4, y + 12, tw + 8, 16, Kind.SLIDER));
-					if (dragging == sl) { dragX = tx; dragW = tw; }
-					y += 30;
+					ctx.drawGuiTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, SLIDER, cx, y, cw, 20);
+					int hx = cx + Math.round((cw - 8) * frac);
+					boolean hov = dragging == sl || Render2D.inside(mouseX, mouseY, cx, y, cw, 20);
+					ctx.drawGuiTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, hov ? SLIDER_HANDLE_HOVER : SLIDER_HANDLE, hx, y, 8, 20);
+					String label = sl.label() + ": " + sl.format().apply(v);
+					ctx.drawCenteredTextWithShadow(textRenderer, label, cx + cw / 2, y + 6, 0xFFFFFFFF);
+					hits.add(new Hit(sl, cx, y, cw, 20, Kind.SLIDER));
+					if (dragging == sl) { dragX = cx + 4; dragW = cw - 8; }
+					y += 22;
 				}
 				case Setting.Choice ch -> {
-					text(ctx, ch.label(), cx, y + 6, 0xFFD4D4DC);
-					String val = "‹ " + ch.current() + " ›";
-					int bw = textRenderer.getWidth(val) + 14;
-					int bx = cx + cw - bw;
-					boolean hover = Render2D.inside(mouseX, mouseY, bx, y + 1, bw, 18);
-					Render2D.rect(ctx, bx, y + 1, bw, 18, 5, c(hover ? BUTTON_HOVER : BUTTON));
-					text(ctx, val, bx + 7, y + 6, ACCENT);
-					hits.add(new Hit(ch, bx, y + 1, bw, 18, Kind.CHOICE));
+					button(ctx, ch.label() + ": " + ch.current(), cx, y, cw, 20, true, false);
+					hits.add(new Hit(ch, cx, y, cw, 20, Kind.CHOICE));
 					y += 22;
 				}
 				case Setting.Bind b -> {
-					text(ctx, b.label(), cx, y + 6, 0xFFD4D4DC);
 					net.minecraft.client.option.KeyBinding kb = b.key().get();
-					String val = listening == b ? "Нажми клавишу…" : kb == null || kb.isUnbound() ? "Не назначена"
+					String val = listening == b ? "> нажми клавишу <" : kb == null || kb.isUnbound() ? "не назначена"
 							: kb.getBoundKeyLocalizedText().getString();
-					int bw = Math.max(70, textRenderer.getWidth(val) + 14);
-					int bx = cx + cw - bw;
-					boolean hover = Render2D.inside(mouseX, mouseY, bx, y + 1, bw, 18);
-					Render2D.rect(ctx, bx, y + 1, bw, 18, 5, c(listening == b ? 0xFF2B3158 : hover ? BUTTON_HOVER : BUTTON));
-					text(ctx, val, bx + (bw - textRenderer.getWidth(val)) / 2, y + 6, listening == b ? TEXT : ACCENT);
-					hits.add(new Hit(b, bx, y + 1, bw, 18, Kind.BIND));
+					button(ctx, b.label() + ": " + val, cx, y, cw, 20, true, listening == b,
+							listening == b ? 0xFFFFFF55 : 0xFFFFFFFF);
+					hits.add(new Hit(b, cx, y, cw, 20, Kind.BIND));
 					y += 22;
 				}
 				case Setting.Action a -> {
 					boolean active = a.active().get();
-					boolean hover = active && Render2D.inside(mouseX, mouseY, cx, y + 2, cw, 18);
-					Render2D.rect(ctx, cx, y + 2, cw, 18, 5, c(hover ? BUTTON_HOVER : BUTTON));
-					String label = a.text();
-					text(ctx, label, cx + (cw - textRenderer.getWidth(label)) / 2, y + 7, active ? TEXT : TEXT_FAINT);
-					if (active) hits.add(new Hit(a, cx, y + 2, cw, 18, Kind.ACTION));
+					button(ctx, a.text(), cx, y, cw, 20, active, false);
+					if (active) hits.add(new Hit(a, cx, y, cw, 20, Kind.ACTION));
 					y += 22;
 				}
 			}
@@ -343,18 +273,75 @@ public class ClickGuiScreen extends Screen {
 		return y;
 	}
 
-	/** Переключатель-«таблетка». t = 0 (выкл) .. 1 (вкл), анимированно. */
-	private void pill(DrawContext ctx, float x, float y, float t) {
-		Render2D.rect(ctx, x, y, 22, 12, 6, c(Render2D.mix(TRACK_OFF, ACCENT, t)));
-		float kx = x + 2 + 10 * t;
-		Render2D.rect(ctx, kx, y + 2, 8, 8, 4, c(0xFFFFFFFF));
+	// ---------------------------------------------------------------- рисование в стиле Minecraft
+
+	/** Окно как у инвентаря: серое, светлый край сверху-слева, тёмный снизу-справа, чёрная рамка. */
+	private static void panel(DrawContext ctx, int x, int y, int w, int h) {
+		ctx.fill(x + 1, y, x + w - 1, y + 1, EDGE);
+		ctx.fill(x + 1, y + h - 1, x + w - 1, y + h, EDGE);
+		ctx.fill(x, y + 1, x + 1, y + h - 1, EDGE);
+		ctx.fill(x + w - 1, y + 1, x + w, y + h - 1, EDGE);
+		ctx.fill(x + 1, y + 1, x + w - 1, y + h - 1, PANEL);
+		ctx.fill(x + 1, y + 1, x + w - 3, y + 3, LIGHT);
+		ctx.fill(x + 1, y + 1, x + 3, y + h - 3, LIGHT);
+		ctx.fill(x + 3, y + h - 3, x + w - 1, y + h - 1, SHADOW);
+		ctx.fill(x + w - 3, y + 3, x + w - 1, y + h - 1, SHADOW);
+	}
+
+	/** Выпуклый блок. */
+	private static void raised(DrawContext ctx, int x, int y, int w, int h, int fill) {
+		ctx.fill(x, y, x + w, y + h, fill);
+		ctx.fill(x, y, x + w - 1, y + 1, LIGHT);
+		ctx.fill(x, y, x + 1, y + h - 1, LIGHT);
+		ctx.fill(x + 1, y + h - 1, x + w, y + h, SHADOW);
+		ctx.fill(x + w - 1, y + 1, x + w, y + h, SHADOW);
+	}
+
+	/** Вдавленная ячейка, как слот инвентаря. */
+	private static void slot(DrawContext ctx, int x, int y, int size) { slot(ctx, x, y, size, size); }
+
+	private static void slot(DrawContext ctx, int x, int y, int w, int h) {
+		ctx.fill(x, y, x + w, y + h, SLOT);
+		ctx.fill(x, y, x + w - 1, y + 1, SLOT_DARK);
+		ctx.fill(x, y, x + 1, y + h - 1, SLOT_DARK);
+		ctx.fill(x + 1, y + h - 1, x + w, y + h, LIGHT);
+		ctx.fill(x + w - 1, y + 1, x + w, y + h, LIGHT);
+	}
+
+	/** Лампочка: зелёная — включено. */
+	private static void lamp(DrawContext ctx, int x, int y, boolean on) {
+		ctx.fill(x, y, x + 7, y + 7, SLOT_DARK);
+		ctx.fill(x + 1, y + 1, x + 6, y + 6, on ? ON : OFF);
+		if (on) ctx.fill(x + 1, y + 1, x + 3, y + 3, 0xFFB6F59C);
+	}
+
+	private void button(DrawContext ctx, String label, int x, int y, int w, int h, boolean active, boolean selected) {
+		button(ctx, label, x, y, w, h, active, selected, selected ? 0xFFFFFF55 : 0xFFFFFFFF);
+	}
+
+	/** Обычная кнопка Minecraft (та же текстура, что в настройках игры). */
+	private void button(DrawContext ctx, String label, int x, int y, int w, int h, boolean active, boolean selected, int color) {
+		boolean hover = active && Render2D.inside(mouseX, mouseY, x, y, w, h);
+		var sprite = !active ? BTN_OFF : (hover || selected) ? BTN_HOVER : BTN;
+		ctx.drawGuiTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h);
+		String s = textRenderer.trimToWidth(label, w - 8);
+		ctx.drawCenteredTextWithShadow(textRenderer, s, x + w / 2, y + (h - 8) / 2, active ? color : 0xFFA0A0A0);
+	}
+
+	private List<String> wrap(String text, int width) {
+		List<String> out = new ArrayList<>();
+		for (var line : textRenderer.wrapLines(net.minecraft.text.StringVisitable.plain(text), width)) {
+			StringBuilder sb = new StringBuilder();
+			line.accept((index, style, cp) -> { sb.appendCodePoint(cp); return true; });
+			out.add(sb.toString());
+		}
+		return out;
 	}
 
 	// =================================================================== input
 
 	@Override
 	public boolean mouseClicked(Click click, boolean doubled) {
-		if (closeStart >= 0) return true;
 		int button = click.button();
 		if (listening != null) {
 			// назначаем кнопку мыши (кроме ЛКМ — ею нажимают на саму кнопку)
@@ -438,16 +425,14 @@ public class ClickGuiScreen extends Screen {
 
 	private void switchView(Module mod, int dir) {
 		opened = mod;
-		viewDir = dir;
-		viewStart = System.nanoTime();
 		dragging = null;
 		listening = null;
-		scroll = scrollTarget = 0;
+		scroll = 0;
 	}
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
-		scrollTarget = Math.max(0, Math.min(maxScroll, scrollTarget - (float) vertical * 24f));
+		scroll = Math.max(0, Math.min(maxScroll, scroll - (float) vertical * 22f));
 		return true;
 	}
 
@@ -478,7 +463,7 @@ public class ClickGuiScreen extends Screen {
 
 	@Override
 	public void close() {
-		if (closeStart < 0) closeStart = System.nanoTime();
+		client.setScreen(null);
 	}
 
 	@Override
@@ -488,21 +473,7 @@ public class ClickGuiScreen extends Screen {
 
 	// =================================================================== helpers
 
-	/** Цвет с учётом общей прозрачности окна. */
-	private int c(int color) {
-		return Render2D.fade(color, alpha);
-	}
-
 	private void text(DrawContext ctx, String s, int x, int y, int color) {
-		if (alpha < 0.05f) return;
-		ctx.drawText(textRenderer, s, x, y, c(color), false);
-	}
-
-	private float animate(Object key, float target, float dt, float speed) {
-		float v = anim.getOrDefault(key, target);
-		v += (target - v) * Math.min(1f, dt * speed);
-		if (Math.abs(target - v) < 0.002f) v = target;
-		anim.put(key, v);
-		return v;
+		ctx.drawText(textRenderer, s, x, y, color, false);
 	}
 }
