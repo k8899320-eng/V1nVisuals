@@ -133,6 +133,20 @@ public class TrajectoriesModule extends Module {
 
 	private record Path(List<Vec3d> points, HitResult hit) {}
 
+	// путь пересчитываем, только если прицел/позиция заметно изменились (или прошёл тик)
+	private static final java.util.Map<Integer, Object[]> CACHE = new java.util.HashMap<>();
+
+	private static Path cached(World world, Entity shooter, Vec3d pos, Vec3d vel, Ballistics b) {
+		Object[] c = CACHE.get(shooter.getId());
+		long tick = world.getTime();
+		if (c != null && (long) c[3] == tick && ((Vec3d) c[0]).squaredDistanceTo(pos) < 1e-4 && ((Vec3d) c[1]).squaredDistanceTo(vel) < 1e-6)
+			return (Path) c[2];
+		Path p = simulate(world, shooter, pos, vel, b);
+		if (CACHE.size() > 64) CACHE.clear();
+		CACHE.put(shooter.getId(), new Object[]{pos, vel, p, tick});
+		return p;
+	}
+
 	private static Path simulate(World world, Entity shooter, Vec3d pos, Vec3d vel, Ballistics b) {
 		List<Vec3d> pts = new ArrayList<>();
 		pts.add(pos);
@@ -213,7 +227,7 @@ public class TrajectoriesModule extends Module {
 			Vec3d mv = p.getVelocity();
 			vel = vel.add(mv.x, p.isOnGround() ? 0 : mv.y, mv.z);
 		}
-		Path path = simulate(mc.world, p, start, vel, b);
+		Path path = cached(mc.world, p, start, vel, b);
 
 		// в первом лице линия «выходит из руки», а не из глаз
 		Vec3d handOffset = null;

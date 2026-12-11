@@ -65,14 +65,6 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 				Models.back(d, c.back(), t, limbDistance);
 				d.pop();
 			}
-			// в мире питомец ходит сам (Pets), здесь рисуем его только в окне предпросмотра
-			if (!c.pet().isEmpty() && state == previewState) {
-				d.push();
-				d.scale(px, px, px);
-				d.translate(-13f, 0, 5f);
-				Models.pet(d, c.pet(), t, 0f, 0f);
-				d.pop();
-			}
 		} finally {
 			d.flush();
 		}

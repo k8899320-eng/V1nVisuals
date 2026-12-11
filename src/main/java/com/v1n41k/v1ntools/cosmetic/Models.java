@@ -25,124 +25,126 @@ final class Models {
 
 	// ==================================================================== шапки
 
+	/** Шапочка по форме головы: квадратная со скруглёнными углами, чуть больше головы. */
+	private static void cap(Draw d, int c, float h, Draw.Paint paint) {
+		d.blob(0, -7.6f, 0, 4.45f, h, 4.45f, 0.22f, 1f, 0f, 0.5f, paint);
+		d.blob(0, -7.6f, 0, 4.45f, 0.75f, 4.45f, 0.22f, 0.22f, 0.5f, 1f, (u, v) -> shade(c, 0.92f));
+	}
+
 	static void hat(Draw d, String id, float t) {
 		switch (id) {
 			case "ushanka" -> {
 				int fur = 0xFF7A5434, light = 0xFF9C7048;
-				d.ballPart(0, -8.4f, 0, 5.8f, 3.6f, 5.8f, 0f, 0.5f, fur(fur, 0.08f));
-				d.tube(0, -9.6f, 0, 6.1f, -6.6f, 6.2f, light, shade(light, 0.85f), false);
-				d.ring(0, -9.5f, 0, 5.9f, 0.7f, fur(light, 0.08f));
-				for (int s = -1; s <= 1; s += 2) d.ball(s * 5.7f, -4.4f, 0.2f, 1.0f, 3.2f, 2.6f, fur(light, 0.08f));
-				d.ball(0, -5.6f, 5.6f, 4.2f, 2.0f, 1.0f, fur(light, 0.08f));
-				d.ball(0, -8.1f, -6.2f, 0.85f, 0.85f, 0.35f, GOLD);
+				d.blob(0, -8.0f, 0, 4.5f, 3.0f, 4.5f, 0.25f, 1f, 0f, 0.5f, fur(fur, 0.06f));
+				d.blob(0, -8.0f, 0, 4.85f, 1.2f, 4.85f, 0.25f, 0.6f, 0f, 1f, fur(light, 0.06f));
+				for (int s = -1; s <= 1; s += 2) d.blob(s * 4.45f, -4.6f, 0.2f, 0.7f, 2.8f, 2.3f, 0.5f, 0.6f, 0f, 1f, fur(light, 0.06f));
+				d.blob(0, -5.6f, 4.45f, 3.6f, 1.7f, 0.7f, 0.5f, 0.6f, 0f, 1f, fur(light, 0.06f));
+				d.ball(0, -8.0f, -4.95f, 0.75f, 0.75f, 0.3f, GOLD);
 			}
 			case "cat_white", "cat_black" -> {
 				boolean w = id.equals("cat_white");
 				int c = w ? 0xFFF4F4F7 : 0xFF2A2A30, in = w ? 0xFFF5A6B8 : 0xFFDB8CA0;
-				d.ballPart(0, -7.8f, 0, 5.8f, 3.0f, 5.8f, 0f, 0.5f, fur(c, 0.05f));
-				d.tube(0, -7.9f, 0, 5.8f, -6.8f, 5.8f, c, shade(c, 0.9f), false);
+				cap(d, c, 2.4f, fur(c, 0.04f));
 				for (int s = -1; s <= 1; s += 2) {
 					d.push();
-					d.translate(s * 3.0f, -9.8f, -0.2f);
+					d.translate(s * 2.6f, -9.4f, -0.2f);
 					d.rotZ(s * 14f + 3 * MathHelper.sin(t * 0.06f + s));
-					d.tube(0, 0, 0, 1.7f, -3.6f, 0.05f, c, shade(c, 0.95f), true);
-					d.tube(0, -0.2f, -0.75f, 1.0f, -2.6f, 0.05f, in, in, true);
+					d.tube(0, 0, 0, 1.4f, -3.0f, 0.05f, c, shade(c, 0.95f), true);
+					d.tube(0, -0.2f, -0.6f, 0.85f, -2.2f, 0.05f, in, in, true);
 					d.pop();
 				}
 			}
 			case "mouse_white", "mouse_black" -> {
 				boolean w = id.equals("mouse_white");
 				int c = w ? 0xFFEAEAF0 : 0xFF2C2C32;
-				d.ballPart(0, -7.8f, 0, 5.8f, 3.0f, 5.8f, 0f, 0.5f, fur(c, 0.05f));
-				d.tube(0, -7.9f, 0, 5.8f, -6.8f, 5.8f, c, shade(c, 0.9f), false);
+				cap(d, c, 2.4f, fur(c, 0.04f));
 				for (int s = -1; s <= 1; s += 2) {
 					d.push();
-					d.translate(s * 4.3f, -10.8f, 0);
+					d.translate(s * 3.6f, -10.2f, 0);
 					d.rotZ(s * (18 + 2 * MathHelper.sin(t * 0.07f)));
-					d.ball(0, 0, 0, 2.8f, 2.8f, 0.55f, c);
-					d.ball(0, 0.2f, -0.4f, 1.9f, 1.9f, 0.25f, PINK);
+					d.ball(0, 0, 0, 2.3f, 2.3f, 0.45f, c);
+					d.ball(0, 0.2f, -0.35f, 1.55f, 1.55f, 0.2f, PINK);
 					d.pop();
 				}
 			}
 			case "bunny" -> {
 				int band = 0xFFF28CB4;
-				for (int i = 0; i <= 28; i++) {
-					float a = MathHelper.PI * i / 28;
-					d.ball(MathHelper.cos(a) * 4.6f, -3.6f - MathHelper.sin(a) * 5.0f, 0, 0.55f, 0.55f, 0.9f, band);
+				for (int i = 0; i <= 24; i++) {
+					float a = MathHelper.PI * i / 24;
+					d.ball(MathHelper.cos(a) * 4.3f, -4.0f - MathHelper.sin(a) * 4.4f, 0, 0.45f, 0.45f, 0.8f, band);
 				}
 				for (int s = -1; s <= 1; s += 2) {
 					d.push();
-					d.translate(s * 1.9f, -8.6f, 0);
+					d.translate(s * 1.7f, -8.2f, 0);
 					d.rotZ(s * (10 + 4 * MathHelper.sin(t * 0.08f + s)));
 					d.rotX(-8);
-					d.ball(0, -4.4f, 0, 1.25f, 4.4f, 0.65f, fur(0xFFF7F7FA, 0.08f));
-					d.ball(0, -4.2f, -0.5f, 0.7f, 3.4f, 0.25f, PINK);
+					d.ball(0, -3.8f, 0, 1.05f, 3.8f, 0.55f, fur(0xFFF7F7FA, 0.04f));
+					d.ball(0, -3.6f, -0.45f, 0.6f, 2.9f, 0.2f, PINK);
 					d.pop();
 				}
 			}
 			case "crown" -> {
 				int g = GOLD, g2 = 0xFFC9921E;
-				d.tube(0, -7.8f, 0, 4.8f, -10.2f, 5.0f, g2, g, false);
-				d.ring(0, -7.9f, 0, 4.85f, 0.45f, (u, v) -> g2);
-				d.ring(0, -10.2f, 0, 5.0f, 0.3f, (u, v) -> g);
+				d.tube(0, -7.9f, 0, 3.9f, -10.0f, 4.1f, g2, g, false);
+				d.ring(0, -8.0f, 0, 3.95f, 0.4f, (u, v) -> g2);
+				d.ring(0, -10.0f, 0, 4.1f, 0.25f, (u, v) -> g);
 				for (int k = 0; k < 8; k++) {
 					float a = k * MathHelper.TAU / 8;
-					float cx = MathHelper.cos(a) * 5.0f, cz = MathHelper.sin(a) * 5.0f;
-					d.tube(cx, -10.2f, cz, 0.85f, -12.6f, 0.05f, g, 0xFFFFE08A, true);
-					d.ball(cx, -12.8f, cz, 0.45f, 0.45f, 0.45f, WHITE);
+					float cx = MathHelper.cos(a) * 4.1f, cz = MathHelper.sin(a) * 4.1f;
+					d.tube(cx, -10.0f, cz, 0.7f, -12.0f, 0.05f, g, 0xFFFFE08A, true);
+					d.ball(cx, -12.2f, cz, 0.38f, 0.38f, 0.38f, WHITE);
 				}
-				d.ball(0, -9.0f, -5.05f, 0.9f, 0.9f, 0.4f, 0xFFE0384A);
-				for (int s = -1; s <= 1; s += 2) d.ball(s * 3.3f, -9.0f, -3.85f, 0.6f, 0.6f, 0.3f, 0xFF3F7FE8);
+				d.ball(0, -9.0f, -4.15f, 0.75f, 0.75f, 0.35f, 0xFFE0384A);
+				for (int s = -1; s <= 1; s += 2) d.ball(s * 2.9f, -9.0f, -2.95f, 0.5f, 0.5f, 0.25f, 0xFF3F7FE8);
 			}
 			case "tophat" -> {
 				int b = 0xFF1C1C22;
-				d.tube(0, -8.1f, 0, 6.4f, -8.7f, 6.2f, b, b, true);
-				d.tube(0, -8.7f, 0, 3.9f, -16.4f, 4.2f, 0xFF2A2A32, 0xFF1F1F26, true);
-				d.tube(0, -9.0f, 0, 3.98f, -10.4f, 4.03f, 0xFFB3243A, 0xFF8E1A2C, false);
+				d.blob(0, -8.3f, 0, 5.6f, 0.35f, 5.6f, 0.5f, 0.3f, 0f, 1f, (u, v) -> b);
+				d.tube(0, -8.5f, 0, 3.3f, -15.0f, 3.5f, 0xFF2A2A32, 0xFF1F1F26, true);
+				d.tube(0, -8.9f, 0, 3.36f, -10.1f, 3.4f, 0xFFB3243A, 0xFF8E1A2C, false);
 			}
 			case "santa" -> {
 				int red = 0xFFD12A2A, dark = 0xFFA51C1C;
-				d.ring(0, -8.3f, 0, 5.6f, 1.1f, fur(0xFFF8F8F8, 0.06f));
-				d.ballPart(0, -8.6f, 0, 5.6f, 1.8f, 5.6f, 0f, 0.5f, (u, v) -> red);
+				d.blob(0, -8.4f, 0, 4.55f, 2.2f, 4.55f, 0.22f, 1f, 0f, 0.5f, (u, v) -> red);
+				d.blob(0, -7.6f, 0, 4.75f, 0.9f, 4.75f, 0.25f, 0.6f, 0f, 1f, fur(0xFFF8F8F8, 0.05f));
 				d.push();
-				d.translate(0, -9.6f, 0);
+				d.translate(0, -10.0f, 0);
 				d.rotX(-30 - 5 * MathHelper.sin(t * 0.1f));
-				d.tube(0, 0, 0, 4.3f, -5f, 2.6f, red, red, false);
+				d.tube(0, 0, 0, 3.3f, -3.8f, 2.0f, red, red, false);
 				d.push();
-				d.translate(0, -5f, 0);
+				d.translate(0, -3.8f, 0);
 				d.rotX(-35);
-				d.tube(0, 0, 0, 2.6f, -4.5f, 0.3f, red, dark, true);
-				d.ball(0, -4.8f, 0, 1.5f, 1.5f, 1.5f, fur(0xFFFFFFFF, 0.12f));
+				d.tube(0, 0, 0, 2.0f, -3.6f, 0.25f, red, dark, true);
+				d.ball(0, -3.8f, 0, 1.2f, 1.2f, 1.2f, fur(0xFFFFFFFF, 0.06f));
 				d.pop();
 				d.pop();
 			}
 			case "propeller" -> {
-				d.ballPart(0, -7.8f, 0, 5.8f, 3.2f, 5.8f, 0f, 0.5f,
-						(u, v) -> ((int) (u * 4)) % 2 == 0 ? 0xFFE0384A : 0xFF3F7FE8);
-				d.ball(0, -7.9f, -5.6f, 4.6f, 0.35f, 3.0f, 0xFFF2C14E);
-				d.tube(0, -10.9f, 0, 0.35f, -12.2f, 0.35f, 0xFF9A9AA2, 0xFF9A9AA2, true);
-				d.ball(0, -12.3f, 0, 0.6f, 0.4f, 0.6f, 0xFFF2C14E);
+				cap(d, 0xFF3F7FE8, 2.6f, (u, v) -> ((int) (u * 4)) % 2 == 0 ? 0xFFE0384A : 0xFF3F7FE8);
+				d.blob(0, -7.5f, -4.5f, 4.0f, 0.3f, 2.4f, 0.4f, 0.3f, 0f, 1f, (u, v) -> 0xFFF2C14E);
+				d.tube(0, -10.1f, 0, 0.3f, -11.4f, 0.3f, 0xFF9A9AA2, 0xFF9A9AA2, true);
+				d.ball(0, -11.5f, 0, 0.5f, 0.35f, 0.5f, 0xFFF2C14E);
 				d.push();
-				d.translate(0, -12.3f, 0);
+				d.translate(0, -11.5f, 0);
 				d.rotY(t * 25f);
-				d.ball(3.2f, 0, 0, 3.0f, 0.18f, 0.9f, 0xFFF2C14E);
-				d.ball(-3.2f, 0, 0, 3.0f, 0.18f, 0.9f, 0xFF4CC38A);
+				d.ball(2.7f, 0, 0, 2.5f, 0.16f, 0.8f, 0xFFF2C14E);
+				d.ball(-2.7f, 0, 0, 2.5f, 0.16f, 0.8f, 0xFF4CC38A);
 				d.pop();
 			}
 			case "headphones" -> {
 				int band = 0xFF23232A, cup = 0xFFF28CB4;
-				for (int i = 0; i <= 30; i++) {
-					float a = MathHelper.PI * i / 30;
-					d.ball(MathHelper.cos(a) * 4.9f, -4.0f - MathHelper.sin(a) * 5.2f, 0, 0.6f, 0.6f, 1.0f, band);
+				for (int i = 0; i <= 24; i++) {
+					float a = MathHelper.PI * i / 24;
+					d.ball(MathHelper.cos(a) * 4.45f, -4.0f - MathHelper.sin(a) * 4.6f, 0, 0.5f, 0.5f, 0.85f, band);
 				}
 				for (int s = -1; s <= 1; s += 2) {
-					d.ball(s * 5.1f, -3.6f, 0, 1.2f, 2.3f, 2.3f, cup);
-					d.ball(s * 4.5f, -3.6f, 0, 0.6f, 2.0f, 2.0f, band);
+					d.ball(s * 4.7f, -3.6f, 0, 1.0f, 2.0f, 2.0f, cup);
+					d.ball(s * 4.15f, -3.6f, 0, 0.4f, 1.8f, 1.8f, band);
 				}
 			}
 			case "halo" -> {
 				d.glow(true);
-				d.ring(0, -11.6f + 0.5f * MathHelper.sin(t * 0.1f), 0, 3.9f, 0.5f, (u, v) -> 0xFFFFE58A);
+				d.ring(0, -11.0f + 0.5f * MathHelper.sin(t * 0.1f), 0, 3.4f, 0.42f, (u, v) -> 0xFFFFE58A);
 				d.glow(false);
 			}
 			default -> {}
@@ -318,213 +320,5 @@ final class Models {
 		d.rotZ(-120);
 		d.tube(0, 0, 0, 0.3f * size, 2.5f * size, 0.02f, bone, bone, true);
 		d.pop();
-	}
-
-	// ==================================================================== питомцы
-
-	/** Нога: от бедра (top) вниз до земли, качается на ходу. */
-	private static void leg(Draw d, float x, float z, float top, float r, float ang, int c) {
-		d.push();
-		d.translate(x, top, z);
-		d.rotX(ang);
-		d.tube(0, 0, 0, r, 24f - top - r * 0.6f, r * 0.85f, c, shade(c, 0.85f), false);
-		d.ball(0, 24f - top - r * 0.6f, -r * 0.2f, r * 1.05f, r * 0.65f, r * 1.25f, shade(c, 0.9f));
-		d.pop();
-	}
-
-	static void pet(Draw d, String id, float t, float limb, float speed) {
-		float amt = Math.min(1f, speed);
-		float walk = MathHelper.sin(limb) * amt * 35f;
-		float bob = Math.abs(MathHelper.sin(limb)) * amt * 0.5f;
-		switch (id) {
-			case "pug" -> {
-				int fawn = 0xFFDDBE8F, mask = 0xFF2E2622;
-				leg(d, -1.5f, -2.3f, 20.3f, 0.8f, walk, fawn);
-				leg(d, 1.5f, -2.3f, 20.3f, 0.8f, -walk, fawn);
-				leg(d, -1.5f, 2.6f, 20.3f, 0.85f, -walk, fawn);
-				leg(d, 1.5f, 2.6f, 20.3f, 0.85f, walk, fawn);
-				d.push();
-				d.translate(0, -bob, 0);
-				d.ball(0, 18.6f, 0.4f, 2.7f, 2.5f, 3.9f, fur(fawn, 0.05f));
-				d.ring(0, 16.4f, 4.0f, 0.75f, 0.38f, (u, v) -> fawn);
-				d.push();
-				d.translate(0, 17.2f, -3.2f);
-				d.rotZ(5 * MathHelper.sin(t * 0.05f));
-				d.ball(0, -1.3f, -1.2f, 2.6f, 2.4f, 2.3f, fur(fawn, 0.05f));
-				d.ball(0, -0.4f, -3.2f, 1.6f, 1.15f, 1.0f, mask);
-				d.ball(0, -0.9f, -4.1f, 0.55f, 0.38f, 0.3f, BLACK);
-				for (int s = -1; s <= 1; s += 2) {
-					eye(d, s * 1.15f, -1.9f, -3.15f, 0.5f);
-					d.push();
-					d.translate(s * 2.0f, -3.0f, -1.0f);
-					d.rotZ(s * 35);
-					d.ball(0, 0.8f, 0, 0.7f, 1.2f, 0.45f, mask);
-					d.pop();
-				}
-				d.pop();
-				d.pop();
-			}
-			case "petrik" -> {
-				int furC = 0xFFF2F2F4, grey = 0xFFBFBFC8;
-				float hop = Math.abs(MathHelper.sin(limb * 0.8f)) * amt * 3.2f;
-				d.push();
-				d.translate(0, -hop, 0);
-				d.ball(0, 19.8f, 0.8f, 2.4f, 2.6f, 3.0f, fur(furC, 0.04f));
-				for (int s = -1; s <= 1; s += 2) {
-					d.ball(s * 1.7f, 21.2f, 2.0f, 1.2f, 1.8f, 2.0f, fur(grey, 0.04f));
-					d.ball(s * 1.6f, 23.4f, 1.8f, 0.8f, 0.6f, 1.8f, furC);
-					d.ball(s * 0.9f, 23.2f, -1.7f, 0.6f, 0.8f, 0.9f, furC);
-				}
-				d.ball(0, 19.6f, 3.9f, 1.1f, 1.1f, 1.1f, fur(0xFFFFFFFF, 0.1f));
-				d.push();
-				d.translate(0, 16.4f, -2.4f);
-				d.rotX(4 * MathHelper.sin(t * 0.07f));
-				d.ball(0, 0, 0, 2.0f, 1.9f, 1.9f, fur(furC, 0.04f));
-				for (int s = -1; s <= 1; s += 2) {
-					d.ball(s * 0.9f, 0.7f, -1.3f, 0.9f, 0.7f, 0.7f, furC);
-					eye(d, s * 1.05f, -0.3f, -1.55f, 0.42f);
-					d.push();
-					d.translate(s * 0.8f, -1.5f, 0.2f);
-					d.rotZ(s * (12 + 5 * MathHelper.sin(t * 0.06f + s)));
-					d.rotX(-10);
-					d.ball(0, -2.6f, 0, 0.7f, 2.7f, 0.4f, s < 0 ? grey : furC);
-					d.ball(0, -2.5f, -0.3f, 0.35f, 2.0f, 0.15f, PINK);
-					d.pop();
-				}
-				d.ball(0, 0.4f, -1.95f, 0.3f, 0.22f, 0.15f, PINK);
-				d.pop();
-				d.pop();
-			}
-			case "cat" -> {
-				int o = 0xFFE89A3C, o2 = 0xFFC7702A, w = 0xFFFFF4E4;
-				Draw.Paint stripes = (u, v) -> ((int) (u * 12)) % 2 == 0 ? o : o2;
-				leg(d, -1.2f, -2.6f, 20.0f, 0.65f, walk, o);
-				leg(d, 1.2f, -2.6f, 20.0f, 0.65f, -walk, o);
-				leg(d, -1.2f, 2.6f, 20.0f, 0.7f, -walk, o);
-				leg(d, 1.2f, 2.6f, 20.0f, 0.7f, walk, o);
-				d.push();
-				d.translate(0, -bob, 0);
-				d.ball(0, 19.0f, 0.2f, 1.9f, 1.9f, 3.8f, stripes);
-				d.ball(0, 20.0f, -1.0f, 1.4f, 1.2f, 2.0f, w);
-				for (int i = 0; i < 6; i++) {
-					float a = (40 + i * 12 + 6 * MathHelper.sin(t * 0.1f + i * 0.4f)) * MathHelper.RADIANS_PER_DEGREE;
-					d.ball(0, 18.6f - MathHelper.sin(a) * i * 0.9f, 3.6f + MathHelper.cos(a) * i * 0.6f, 0.5f, 0.5f, 0.5f, i == 5 ? o2 : o);
-				}
-				d.ball(0, 16.0f, -3.9f, 2.1f, 1.9f, 1.9f, stripes);
-				d.ball(0, 16.9f, -5.4f, 1.0f, 0.7f, 0.6f, w);
-				d.ball(0, 16.5f, -5.95f, 0.3f, 0.22f, 0.15f, PINK);
-				for (int s = -1; s <= 1; s += 2) {
-					eye(d, s * 0.95f, 15.6f, -5.5f, 0.42f);
-					d.tube(s * 1.3f, 14.6f, -3.8f, 0.8f, 12.6f, 0.05f, o, o2, true);
-				}
-				d.pop();
-			}
-			case "fox" -> {
-				int o = 0xFFE5732A, w = 0xFFF7F2EA, b = 0xFF2A1E18;
-				leg(d, -1.2f, -2.6f, 20.0f, 0.6f, walk, b);
-				leg(d, 1.2f, -2.6f, 20.0f, 0.6f, -walk, b);
-				leg(d, -1.2f, 2.6f, 20.0f, 0.65f, -walk, b);
-				leg(d, 1.2f, 2.6f, 20.0f, 0.65f, walk, b);
-				d.push();
-				d.translate(0, -bob, 0);
-				d.ball(0, 18.9f, 0.2f, 2.0f, 2.0f, 3.9f, fur(o, 0.05f));
-				d.ball(0, 20.0f, -1.6f, 1.4f, 1.1f, 1.9f, w);
-				d.push();
-				d.translate(0, 18.0f, 3.6f);
-				d.rotX(-35 + 8 * MathHelper.sin(t * 0.12f));
-				d.ball(0, 0, 2.8f, 1.6f, 1.6f, 3.2f, (u, v) -> v > 0.75f ? w : o);
-				d.ball(0, 0, 5.6f, 1.0f, 1.0f, 0.9f, w);
-				d.pop();
-				d.ball(0, 15.8f, -4.0f, 2.2f, 1.9f, 1.9f, fur(o, 0.05f));
-				d.push();
-				d.translate(0, 16.6f, -5.3f);
-				d.rotX(-90);
-				d.tube(0, 0, 0, 1.1f, 2.4f, 0.3f, w, w, true);
-				d.pop();
-				d.ball(0, 16.6f, -7.8f, 0.35f, 0.3f, 0.3f, b);
-				for (int s = -1; s <= 1; s += 2) {
-					eye(d, s * 0.95f, 15.3f, -5.6f, 0.4f);
-					d.tube(s * 1.3f, 14.3f, -3.9f, 0.9f, 11.9f, 0.05f, o, b, true);
-				}
-				d.pop();
-			}
-			case "penguin" -> {
-				int b = 0xFF1E2230, w = 0xFFF7F7F9, y = 0xFFF2A72E;
-				float sway = MathHelper.sin(limb) * amt * 10f;
-				d.push();
-				d.translate(0, 24f, 0);
-				d.rotZ(sway);
-				d.translate(0, -24f, 0);
-				for (int s = -1; s <= 1; s += 2) d.ball(s * 1.2f, 23.6f, -1.0f, 0.9f, 0.4f, 1.5f, y);
-				d.ball(0, 19.2f, 0, 2.7f, 4.2f, 2.6f, (u, v) -> {
-					float fz = MathHelper.sin(u * MathHelper.TAU);
-					return fz < -0.45f && v > 0.2f ? w : b;
-				});
-				for (int s = -1; s <= 1; s += 2) {
-					d.push();
-					d.translate(s * 2.5f, 17.2f, 0);
-					d.rotZ(s * (12 + Math.abs(sway)));
-					d.ball(0, 2.0f, 0, 0.5f, 2.6f, 1.2f, b);
-					d.pop();
-				}
-				d.ball(0, 14.0f, 0, 2.1f, 2.0f, 2.0f, b);
-				for (int s = -1; s <= 1; s += 2) eye(d, s * 0.8f, 13.6f, -1.8f, 0.38f);
-				d.push();
-				d.translate(0, 14.6f, -1.8f);
-				d.rotX(-90);
-				d.tube(0, 0, 0, 0.6f, 1.4f, 0.05f, y, y, true);
-				d.pop();
-				d.pop();
-			}
-			case "dragon" -> {
-				int g = 0xFF3FAE6A, g2 = 0xFF2C8050, belly = 0xFFF2D27A;
-				d.push();
-				d.translate(0, -10f + 1.2f * MathHelper.sin(t * 0.1f), 0);
-				float flap = 30 * MathHelper.sin(t * 0.45f);
-				d.ball(0, 19.4f, 0.4f, 1.8f, 1.8f, 3.0f, (u, v) -> v > 0.6f ? belly : g);
-				for (int i = 0; i < 6; i++) d.ball(0, 19.4f + i * 0.2f, 3.2f + i * 0.8f, 0.9f - i * 0.12f, 0.9f - i * 0.12f, 0.8f, g2);
-				d.ball(0, 16.5f, -2.9f, 1.8f, 1.6f, 1.7f, g);
-				d.ball(0, 17.0f, -4.5f, 1.1f, 0.9f, 1.2f, g);
-				for (int s = -1; s <= 1; s += 2) {
-					eye(d, s * 0.9f, 16.0f, -4.3f, 0.42f);
-					d.push();
-					d.translate(s * 0.9f, 15.0f, -2.4f);
-					d.rotX(30);
-					d.tube(0, 0, 0, 0.35f, -1.8f, 0.03f, 0xFFF7F0D8, 0xFFF7F0D8, true);
-					d.pop();
-					d.push();
-					d.translate(s * 1.3f, 18.0f, 0.2f);
-					d.scale(s, 1, 1);
-					d.rotZ(-(15 + flap));
-					d.rotX(90);
-					dragonWing(d, g2, 0xFF8FD8A8, 0xFF5FB582, 0.45f);
-					d.pop();
-				}
-				d.pop();
-			}
-			case "bee" -> {
-				int y = 0xFFF5C524, b = 0xFF2A2420;
-				d.push();
-				d.translate(0, -10f + 1.0f * MathHelper.sin(t * 0.13f), 0);
-				d.push();
-				d.translate(0, 18.8f, 0.6f);
-				d.rotX(90);
-				d.ball(0, 0, 0, 1.9f, 2.6f, 1.9f, (u, v) -> ((int) (v * 6)) % 2 == 0 ? y : b);
-				d.pop();
-				d.ball(0, 18.4f, -2.2f, 1.4f, 1.4f, 1.3f, b);
-				for (int s = -1; s <= 1; s += 2) {
-					eye(d, s * 0.7f, 18.0f, -3.3f, 0.35f);
-					d.tube(s * 0.5f, 17.2f, -2.8f, 0.12f, 15.6f, 0.12f, b, b, false);
-					d.ball(s * 0.6f, 15.5f, -3.0f, 0.3f, 0.3f, 0.3f, b);
-					d.push();
-					d.translate(s * 0.6f, 17.0f, 0.4f);
-					d.rotZ(-s * (25 + 30 * MathHelper.sin(t * 1.7f)));
-					d.ball(s * 2.0f, 0, 0, 2.2f, 0.12f, 1.1f, 0xCCEAF4FF);
-					d.pop();
-				}
-				d.pop();
-			}
-			default -> {}
-		}
 	}
 }

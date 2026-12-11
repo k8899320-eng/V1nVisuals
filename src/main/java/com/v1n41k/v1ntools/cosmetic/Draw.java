@@ -114,33 +114,89 @@ public final class Draw {
 
 	/** Часть эллипсоида по высоте: v0..v1 (0 — верх, 1 — низ). Полушар = 0..0.5. */
 	public void ballPart(float cx, float cy, float cz, float rx, float ry, float rz, float v0, float v1, Paint paint) {
-		int lat = 10, lon = 16;
+		shape(grid(8, 12, 1f, 1f, v0, v1), 8, 12, cx, cy, cz, rx, ry, rz, paint);
+	}
+
+	/**
+	 * «Скруглённый кубик» (суперэллипсоид): eH — насколько квадратный по кругу (1 — шар, 0.2 — почти кубик),
+	 * eV — то же по высоте. v0..v1 — часть по высоте (0 — верх, 1 — низ). Хорошо облегает квадратную голову.
+	 */
+	public void blob(float cx, float cy, float cz, float rx, float ry, float rz, float eH, float eV, float v0, float v1, Paint paint) {
+		shape(grid(8, 20, eH, eV, v0, v1), 8, 20, cx, cy, cz, rx, ry, rz, paint);
+	}
+
+	/** Сетка единичной фигуры считается один раз и потом берётся из памяти: x,y,z, nx,ny,nz, u,v. */
+	private static final java.util.Map<String, float[]> GRIDS = new java.util.concurrent.ConcurrentHashMap<>();
+
+	private static float spow(float v, float e) {
+		return e == 1f ? v : Math.signum(v) * (float) Math.pow(Math.abs(v), e);
+	}
+
+	private static float[] upos(float eH, float eV, float u, float v) {
+		float th = v * MathHelper.PI, ph = u * MathHelper.TAU;
+		float st = spow(MathHelper.sin(th), eV), ct = spow(MathHelper.cos(th), eV);
+		return new float[]{st * spow(MathHelper.cos(ph), eH), -ct, st * spow(MathHelper.sin(ph), eH)};
+	}
+
+	private static float[] grid(int lat, int lon, float eH, float eV, float v0, float v1) {
+		String key = lat + ":" + lon + ":" + eH + ":" + eV + ":" + v0 + ":" + v1;
+		return GRIDS.computeIfAbsent(key, k -> {
+			float[] g = new float[(lat + 1) * (lon + 1) * 8];
+			for (int i = 0; i <= lat; i++) {
+				float v = v0 + (v1 - v0) * i / lat;
+				for (int j = 0; j <= lon; j++) {
+					float u = j / (float) lon;
+					float[] p = upos(eH, eV, u, v);
+					float[] nrm;
+					if (eH == 1f && eV == 1f) nrm = p;
+					else {
+						float d = 0.01f;
+						float[] a = upos(eH, eV, u + d, v), b = upos(eH, eV, u - d, v);
+						float[] c = upos(eH, eV, u, Math.min(1f, v + d)), e = upos(eH, eV, u, Math.max(0f, v - d));
+						float tx = a[0] - b[0], ty = a[1] - b[1], tz = a[2] - b[2];
+						float sx = c[0] - e[0], sy = c[1] - e[1], sz = c[2] - e[2];
+						nrm = new float[]{ty * sz - tz * sy, tz * sx - tx * sz, tx * sy - ty * sx};
+						if (nrm[0] * p[0] + nrm[1] * p[1] + nrm[2] * p[2] < 0) { nrm[0] = -nrm[0]; nrm[1] = -nrm[1]; nrm[2] = -nrm[2]; }
+						if (nrm[0] * nrm[0] + nrm[1] * nrm[1] + nrm[2] * nrm[2] < 1e-10f) nrm = new float[]{0, v < 0.5f ? -1 : 1, 0};
+					}
+					int o = (i * (lon + 1) + j) * 8;
+					g[o] = p[0]; g[o + 1] = p[1]; g[o + 2] = p[2];
+					g[o + 3] = nrm[0]; g[o + 4] = nrm[1]; g[o + 5] = nrm[2];
+					g[o + 6] = u; g[o + 7] = v;
+				}
+			}
+			return g;
+		});
+	}
+
+	private void shape(float[] g, int lat, int lon, float cx, float cy, float cz, float rx, float ry, float rz, Paint paint) {
+		int n = (lat + 1) * (lon + 1);
+		float[] pts = new float[n * 7];
+		for (int k = 0; k < n; k++) {
+			int o = k * 8, w = k * 7;
+			float nx = g[o + 3] / rx, ny = g[o + 4] / ry, nz = g[o + 5] / rz;
+			float l = MathHelper.sqrt(nx * nx + ny * ny + nz * nz);
+			if (l < 1e-8f) l = 1;
+			pts[w] = cx + g[o] * rx; pts[w + 1] = cy + g[o + 1] * ry; pts[w + 2] = cz + g[o + 2] * rz;
+			pts[w + 3] = nx / l; pts[w + 4] = ny / l; pts[w + 5] = nz / l;
+			pts[w + 6] = Float.intBitsToFloat(paint.at(g[o + 6], g[o + 7]));
+		}
 		for (int i = 0; i < lat; i++) {
-			float va = v0 + (v1 - v0) * i / lat, vb = v0 + (v1 - v0) * (i + 1) / lat;
-			float ta = va * MathHelper.PI, tb = vb * MathHelper.PI;
 			for (int j = 0; j < lon; j++) {
-				float ua = j / (float) lon, ub = (j + 1) / (float) lon;
-				float pa = ua * MathHelper.TAU, pb = ub * MathHelper.TAU;
+				int a = i * (lon + 1) + j, b = (i + 1) * (lon + 1) + j, c = b + 1, d = a + 1;
 				float[] q = new float[28];
-				sp(q, 0, cx, cy, cz, rx, ry, rz, ta, pa, paint.at(ua, va));
-				sp(q, 1, cx, cy, cz, rx, ry, rz, tb, pa, paint.at(ua, vb));
-				sp(q, 2, cx, cy, cz, rx, ry, rz, tb, pb, paint.at(ub, vb));
-				sp(q, 3, cx, cy, cz, rx, ry, rz, ta, pb, paint.at(ub, va));
+				System.arraycopy(pts, a * 7, q, 0, 7);
+				System.arraycopy(pts, b * 7, q, 7, 7);
+				System.arraycopy(pts, c * 7, q, 14, 7);
+				System.arraycopy(pts, d * 7, q, 21, 7);
 				quads.add(q);
 			}
 		}
 	}
 
-	private void sp(float[] q, int i, float cx, float cy, float cz, float rx, float ry, float rz, float theta, float phi, int c) {
-		float sx = MathHelper.sin(theta) * MathHelper.cos(phi), sy = -MathHelper.cos(theta), sz = MathHelper.sin(theta) * MathHelper.sin(phi);
-		float nx = sx / rx, ny = sy / ry, nz = sz / rz;
-		float l = MathHelper.sqrt(nx * nx + ny * ny + nz * nz);
-		vert(q, i, cx + sx * rx, cy + sy * ry, cz + sz * rz, nx / l, ny / l, nz / l, c);
-	}
-
 	/** Цилиндр/конус вдоль оси Y: от y0 (радиус r0) до y1 (радиус r1). */
 	public void tube(float cx, float y0, float cz, float r0, float y1, float r1, int c0, int c1, boolean caps) {
-		int seg = 18;
+		int seg = 14;
 		float slope = (r0 - r1) / Math.max(0.001f, Math.abs(y1 - y0)) * Math.signum(y1 - y0);
 		for (int j = 0; j < seg; j++) {
 			float pa = j * MathHelper.TAU / seg, pb = (j + 1) * MathHelper.TAU / seg;
@@ -162,7 +218,7 @@ public final class Draw {
 
 	/** Тор (бублик) в плоскости XZ. */
 	public void ring(float cx, float cy, float cz, float big, float small, Paint paint) {
-		int a = 24, b = 8;
+		int a = 20, b = 6;
 		for (int i = 0; i < a; i++) {
 			float ua = i / (float) a, ub = (i + 1) / (float) a;
 			for (int j = 0; j < b; j++) {
@@ -187,7 +243,7 @@ public final class Draw {
 
 	/** Перо/лист: вытянутый ромб от (0,0,0) вдоль +X длиной len и шириной w, с переходом цвета от основания к кончику. */
 	public void feather(float len, float w, int base, int tip) {
-		ball(len / 2, 0, 0, len / 2, w / 2, 0.25f,
+		shape(grid(5, 10, 1f, 1f, 0f, 1f), 5, 10, len / 2, 0, 0, len / 2, w / 2, 0.25f,
 				(u, v) -> mix(base, tip, Math.max(0f, MathHelper.cos(u * MathHelper.TAU))));
 	}
 

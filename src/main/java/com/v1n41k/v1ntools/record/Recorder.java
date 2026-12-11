@@ -265,7 +265,7 @@ public final class Recorder {
 			cmd.addAll(audio);
 			usedAudio = !audio.isEmpty();
 			// водяной знак «V1nVisuals» — вшивается в само видео (на экране его нет)
-			Path wm = Config.INSTANCE.rec.watermark ? Watermark.make(dir, h) : null;
+			Path wm = Watermark.make(dir, h); // водяной знак есть всегда
 			int wmIndex = audio.isEmpty() ? 1 : 2;
 			if (wm != null) cmd.addAll(List.of("-i", wm.toString()));
 			String vchain = "[0:v]crop=trunc(iw/2)*2:trunc(ih/2)*2[base]";

@@ -47,14 +47,15 @@ public class MinimapModule extends Module {
 	private static final Identifier ARROW = Identifier.of("v1ntools", "textures/gui/minimap_arrow.png");
 	private static final Identifier DOT = Identifier.of("v1ntools", "textures/gui/minimap_dot.png");
 	private static final int UNKNOWN = 0xFF0E0E12;
-	private static final int ROWS_SURFACE = 24;
-	private static final int ROWS_CAVE = 6;
+	private static final int ROWS_SURFACE = 10;
+	private static final int ROWS_CAVE = 4;
 
 	private final List<Setting> settings;
 
 	private NativeImageBackedTexture texture;
 	private NativeImage image;
 	private boolean dirty;
+	private long lastUpload;
 
 	private ClientWorld lastWorld;
 	private int scanRow = 0;
@@ -214,9 +215,12 @@ public class MinimapModule extends Module {
 		ClientPlayerEntity p = mc.player;
 		if (!isEnabled() || p == null || mc.world == null || texture == null || mc.options.hudHidden) return;
 
-		if (dirty) {
+		// заливаем картинку в видеокарту не чаще 5 раз в секунду — это заметно дешевле
+		long now = System.currentTimeMillis();
+		if (dirty && now - lastUpload > 200) {
 			texture.upload();
 			dirty = false;
+			lastUpload = now;
 		}
 
 		Config.MinimapSettings cfg = c();

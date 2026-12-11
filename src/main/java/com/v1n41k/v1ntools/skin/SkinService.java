@@ -67,7 +67,7 @@ public final class SkinService {
 
 	/** Косметика игрока: шапка, ботинки, спина, питомец (пустая строка — нет). */
 	public record Cosmetic(String hat, String boots, String back, String pet) {
-		public boolean isEmpty() { return hat.isEmpty() && boots.isEmpty() && back.isEmpty() && pet.isEmpty(); }
+		public boolean isEmpty() { return hat.isEmpty() && boots.isEmpty() && back.isEmpty(); }
 	}
 
 	private static String nz(String s) { return s == null ? "" : s; }
@@ -102,7 +102,7 @@ public final class SkinService {
 				body.addProperty("p_hat", nz(c.hat));
 				body.addProperty("p_boots", nz(c.boots));
 				body.addProperty("p_back", nz(c.back));
-				body.addProperty("p_pet", nz(c.pet));
+				body.addProperty("p_pet", "");
 				HTTP.send(req(BASE_URL + "/rest/v1/rpc/v1n_set_cosmetics")
 						.header("Content-Type", "application/json")
 						.POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.ofString());
@@ -351,7 +351,7 @@ public final class SkinService {
 		boolean noCape = p == null || p.cape() == null || p.cape().isEmpty();
 		var sc = Config.INSTANCE.skin;
 		boolean cosDiff = p == null || !nz(sc.hat).equals(nz(p.hat())) || !nz(sc.boots).equals(nz(p.boots()))
-				|| !nz(sc.back).equals(nz(p.back())) || !nz(sc.pet).equals(nz(p.pet()));
+				|| !nz(sc.back).equals(nz(p.back()));
 		if (cosDiff) syncCosmetics();
 		if (noSkin && Files.exists(local)) {
 			upload(local, Config.INSTANCE.skin.slim, cape);

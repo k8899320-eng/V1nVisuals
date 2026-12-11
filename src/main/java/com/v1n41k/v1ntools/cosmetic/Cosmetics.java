@@ -44,17 +44,6 @@ public final class Cosmetics {
 			new Item("dragon", "Крылья дракона")
 	);
 
-	public static final List<Item> PETS = List.of(
-			new Item("", "Без питомца"),
-			new Item("pug", "Мопс"),
-			new Item("petrik", "Кролик Петрик"),
-			new Item("cat", "Рыжий котик"),
-			new Item("fox", "Лисёнок"),
-			new Item("penguin", "Пингвин"),
-			new Item("dragon", "Дракончик"),
-			new Item("bee", "Пчёлка")
-	);
-
 	public static int indexOf(List<Item> list, String id) {
 		for (int i = 0; i < list.size(); i++) if (list.get(i).id().equals(id == null ? "" : id)) return i;
 		return 0;

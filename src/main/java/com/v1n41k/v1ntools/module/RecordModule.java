@@ -34,7 +34,6 @@ public class RecordModule extends Module {
 				new Setting.Choice("Размер видео", QUALITY, () -> c().quality, v -> { c().quality = v; Recorder.restart(); }),
 				new Setting.Choice("Кадров в секунду", FPS, () -> c().fps >= 60 ? 1 : 0, v -> { c().fps = v == 1 ? 60 : 30; Recorder.restart(); }),
 				new Setting.Toggle("Звук игры", () -> c().audio, v -> { c().audio = v; Recorder.restart(); }),
-				new Setting.Toggle("Водяной знак V1nVisuals в видео", () -> c().watermark, v -> { c().watermark = v; Recorder.restart(); }),
 				new Setting.Toggle("Ник в водяном знаке", () -> c().watermarkNick, v -> { c().watermarkNick = v; Recorder.restart(); }),
 				new Setting.Toggle("Значок REC на экране", () -> c().showIndicator, v -> c().showIndicator = v),
 				new Setting.Action("Найти звук заново", null, FFmpeg::available, Recorder::redetectAudio)

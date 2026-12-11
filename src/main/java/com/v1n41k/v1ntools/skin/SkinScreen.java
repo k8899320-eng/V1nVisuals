@@ -103,7 +103,6 @@ public class SkinScreen extends Screen {
 		cosBtn("Ботинки", Cosmetics.BOOTS, () -> c().boots, v -> c().boots = v, x + W / 2 + 3, by);
 		by += BTN_H + 4;
 		cosBtn("Спина", Cosmetics.BACKS, () -> c().back, v -> c().back = v, x, by);
-		cosBtn("Питомец", Cosmetics.PETS, () -> c().pet, v -> c().pet = v, x + W / 2 + 3, by);
 		by += BTN_H + 3;
 		ctx.drawText(textRenderer, "ПКМ — листать назад. Посмотреть: F5 или инвентарь (E)", x, by, DIM, false);
 		by += 13;
