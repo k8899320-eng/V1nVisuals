@@ -13,6 +13,9 @@
 	"entrypoints": {
 		"client": [
 			"com.v1n41k.v1ntools.V1nToolsClient"
+		],
+		"main": [
+			"com.v1n41k.v1ntools.shulker.ShulkerServer"
 		]
 	},
 	"mixins": [

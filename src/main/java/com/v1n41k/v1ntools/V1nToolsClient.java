@@ -53,6 +53,8 @@ public class V1nToolsClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		Config.load();
 
+		com.v1n41k.v1ntools.shulker.ShulkerClient.register();
+
 		// косметика V1nVisuals на игроках
 		net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
 				(type, renderer, helper, ctx) -> {
