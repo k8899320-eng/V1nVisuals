@@ -147,7 +147,8 @@ public class SkinScreen extends Screen {
 		var e = client.player;
 		net.minecraft.client.render.entity.EntityRenderer r = (net.minecraft.client.render.entity.EntityRenderer) client.getEntityRenderDispatcher().getRenderer(e);
 		net.minecraft.client.render.entity.state.EntityRenderState st =
-				(net.minecraft.client.render.entity.state.EntityRenderState) r.getAndUpdateRenderState(e, 1f);
+				(net.minecraft.client.render.entity.state.EntityRenderState) r.createRenderState();
+		r.updateRenderState(e, st, 1f);
 		st.light = 0xF000F0;
 		st.shadowPieces.clear();
 		st.outlineColor = 0;
@@ -159,6 +160,7 @@ public class SkinScreen extends Screen {
 			ls.height /= ls.baseScale;
 			ls.baseScale = 1f;
 		}
+		com.v1n41k.v1ntools.cosmetic.CosmeticsFeature.previewState = st;
 		org.joml.Quaternionf rot = new org.joml.Quaternionf().rotateZ((float) Math.PI);
 		org.joml.Quaternionf cam = new org.joml.Quaternionf().rotateX((float) Math.toRadians(-10));
 		rot.mul(cam);

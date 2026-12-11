@@ -14,6 +14,9 @@ import net.minecraft.entity.player.PlayerEntity;
 /** Рисует шапку, ботинки, рюкзак/крылья и питомца на игроках с V1nVisuals. */
 public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel> {
 
+	/** Состояние игрока в окне предпросмотра «Скины и косметика». */
+	public static volatile Object previewState;
+
 	public CosmeticsFeature(FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> context) {
 		super(context);
 	}
@@ -62,12 +65,12 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 				Models.back(d, c.back(), t, limbDistance);
 				d.pop();
 			}
-			boolean petOk = !state.isGliding && !state.isSwimming && !state.hasVehicle && state.sleepingDirection == null;
-			if (!c.pet().isEmpty() && petOk) {
+			// в мире питомец ходит сам (Pets), здесь рисуем его только в окне предпросмотра
+			if (!c.pet().isEmpty() && state == previewState) {
 				d.push();
 				d.scale(px, px, px);
 				d.translate(-13f, 0, 5f);
-				Models.pet(d, c.pet(), t, limbAngle, limbDistance);
+				Models.pet(d, c.pet(), t, 0f, 0f);
 				d.pop();
 			}
 		} finally {
